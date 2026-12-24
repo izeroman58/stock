@@ -74,6 +74,39 @@ h2{font-size:18px;margin:14px 0 8px}
 }
 .thumb{width:58px;height:58px;flex:none;border-radius:14px;background:var(--pri-soft);display:inline-flex;align-items:center;justify-content:center;overflow:hidden;font-size:28px;cursor:pointer}
 .thumb img{width:100%;height:100%;object-fit:cover}.thumb.sm{width:40px;height:40px;font-size:20px;border-radius:10px;vertical-align:middle;margin-right:6px}.thumb.big{width:220px;height:220px;font-size:90px}
+
+/* ---------- เลขเวอร์ชัน ---------- */
+nav .ver{position:absolute;right:6px;top:-17px;font-size:10px;color:var(--mute);opacity:.6;pointer-events:none}
+nav .brand,nav .ico,.d-only{display:none}
+/* ---------- จอคอมพิวเตอร์ ---------- */
+@media screen and (min-width:900px) and (min-height:500px){
+  body{padding-left:184px}
+  nav{top:0;right:auto;width:184px;flex-direction:column;justify-content:flex-start;gap:6px;padding:20px 10px;border:0;background:linear-gradient(170deg,#262558,#2f2a72 65%,#4b45a8);overflow:auto}
+  nav .brand{display:block;text-align:center;font-size:38px;margin-bottom:14px;white-space:nowrap}
+  nav button{flex:none;max-width:none;display:flex;align-items:center;gap:12px;font-size:16px;color:#e4e1ff;padding:10px 14px;text-align:left}
+  nav button span{display:none}
+  nav button .ico{display:block;width:22px;height:22px;flex:none}
+  nav button.on{background:#6253c4;color:#fff}
+  nav .ver{position:static;margin-top:auto;align-self:flex-end;color:#fff;opacity:.45;font-size:11px}
+  #app{max-width:1280px;padding:18px 26px 30px}
+  header .logo,header>button,.m-only{display:none!important}
+  header h1{font-size:34px}header p{font-size:16px;color:var(--ink)}
+  header{border-bottom:1px solid var(--line);padding-bottom:12px}
+  .d-only{display:block}
+  header .acts{margin-left:auto;display:flex;gap:12px}
+  header .acts button{background:#fff;border:1.5px solid #bdb4ee;color:#322b70}
+  .tiles .tile{display:flex;align-items:center;justify-content:center;gap:16px;min-height:104px;font-size:18px}
+  .dash{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+  .dash h2,.tablecard h2{margin:0 0 6px}
+  .donut{display:flex;align-items:center;gap:20px}.donut svg{width:230px;flex:none}.legend{flex:1}
+  .legend div{border-radius:12px;padding:8px 14px;margin-bottom:8px;display:flex;justify-content:space-between;gap:8px}
+  .bar{height:16px;border-radius:9px;background:#e3e1ee;overflow:hidden}.bar i{display:block;height:100%;background:var(--pri)}
+  .tablecard table{width:100%;border-collapse:collapse;margin-top:8px}
+  .tablecard th{background:var(--pri-soft);text-align:left;padding:8px 12px}
+  .tablecard td{border-bottom:1px solid var(--line);padding:6px 12px}
+  .tablecard tbody tr{cursor:pointer}.tablecard tbody tr:hover{background:#faf8ff}
+  .tablecard .zero{display:inline-block;min-width:70px;text-align:center}
+}
 </style>
 </head>
 <body>
@@ -81,6 +114,7 @@ h2{font-size:18px;margin:14px 0 8px}
   <header>
     <div class="logo">🧸📦</div>
     <div><h1>คลังวัสดุ น่าใช้</h1><p>แผนกงานอาคารสถานที่และรักษาความปลอดภัย วข.สุรินทร์</p></div>
+    <div class="acts d-only"><button onclick="startBill()">🧾 สแกนใบส่งของเติมสต๊อก</button><button onclick="scan(found)">📷 สแกนบาร์โค้ด</button><button onclick="go('count')">📋 นับสต๊อก</button></div>
     <button onclick="refresh()" aria-label="โหลดข้อมูลใหม่">🔄</button>
   </header>
   <main id="view"></main>
@@ -95,6 +129,7 @@ h2{font-size:18px;margin:14px 0 8px}
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.12.3/dist/JsBarcode.all.min.js"></script>
 <script src="config.js"></script>
 <script>
+const APP_VERSION = '1.1.0'; // เพิ่มเลขนี้ทุกครั้งที่อัปเดต
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = {
@@ -169,10 +204,12 @@ const status = i => i.stock <= 0 ? ['none', 'หมด'] : (i.min != null && i.s
 const matches = (i, q) => (i.name + ' ' + i.code + ' ' + i.cat).toLowerCase().includes(q.trim().toLowerCase());
 const staffList = () => '<datalist id="staff">' + DB.staff.map(s => '<option value="' + esc(s) + '">').join('') + '</datalist>';
 
+const ico = d => '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>';
+const ICONS = {home: ico('M3 11l9-8 9 8M5 10v10h14V10'), items: ico('M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9'), cart: ico('M4 8h15l-4-4M20 16H5l4 4'), count: ico('M9 4H6v17h12V4h-3M9 3h6v3H9zM9 11h6M9 15h6'), report: ico('M5 20v-7M12 20V5M19 20v-11M3 21h18')};
 const TABS = [['home','🏠','หน้าแรก'],['items','🧰','วัสดุ'],['cart','🛒','รับ/เบิก'],['count','📋','นับสต๊อก'],['report','🖨️','รายงาน']];
 function go(t) { tab = t; render(); scrollTo(0, 0); }
 function render() {
-  $('#nav').innerHTML = TABS.map(t => '<button class="' + (tab === t[0] ? 'on' : '') + '" onclick="go(\'' + t[0] + '\')"><span>' + t[1] + '</span>' + t[2] + (t[0] === 'cart' && cart.lines.length ? ' (' + cart.lines.length + ')' : '') + '</button>').join('');
+  $('#nav').innerHTML = '<div class="brand">🧸📦</div>' + TABS.map(t => '<button class="' + (tab === t[0] ? 'on' : '') + '" onclick="go(\'' + t[0] + '\')"><span>' + t[1] + '</span>' + ICONS[t[0]] + t[2] + (t[0] === 'cart' && cart.lines.length ? ' (' + cart.lines.length + ')' : '') + '</button>').join('') + '<small class="ver">v' + APP_VERSION + '</small>';
   ({home, items: itemsView, cart: cartView, count: countView, report: reportView})[tab]();
 }
 
@@ -195,13 +232,24 @@ document.addEventListener('click', e => {
 function home() {
   const out = DB.items.filter(i => i.stock <= 0), low = DB.items.filter(i => status(i)[0] === 'low');
   const month = DB.moves.filter(m => m.date.slice(0, 7) === today().slice(0, 7) && m.t === 'out').length;
+  const total = DB.items.length, ok = total - out.length - low.length;
+  const pct = n => total ? (n * 100 / total).toFixed(1) : '0.0';
+  let at = 25;
+  const ring = [[ok, '#1faa59'], [out.length, '#e8404a'], [low.length, '#f5b400']].map(([n, c]) => { const p = total ? n * 100 / total : 0, seg = '<circle r="15.915" cx="21" cy="21" fill="none" stroke="' + c + '" stroke-width="8" stroke-dasharray="' + p + ' ' + (100 - p) + '" stroke-dashoffset="' + at + '"/>'; at -= p; return p ? seg : ''; }).join('');
+  const byCat = {}; out.forEach(i => byCat[i.cat || 'ไม่ระบุประเภท'] = (byCat[i.cat || 'ไม่ระบุประเภท'] || 0) + 1);
+  const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+  const dash = '<div class="d-only"><div class="dash"><div class="card"><h2>📊 สถานะสต๊อกวัสดุ</h2><p class="sub">สัดส่วนรายการวัสดุทั้งหมด ' + total + ' รายการ</p><div class="donut"><svg viewBox="0 0 42 42" role="img" aria-label="ปกติ ' + ok + ' หมด ' + out.length + ' ใกล้หมด ' + low.length + '">' + ring + '<text x="21" y="21" text-anchor="middle" font-size="8" font-weight="700" fill="#3d3552">' + total + '</text><text x="21" y="26" text-anchor="middle" font-size="3.5" fill="#3d3552">รายการ</text></svg><div class="legend">' +
+    [['ok', '🟢 ปกติ', ok], ['none', '🔴 หมดแล้ว', out.length], ['low', '🟡 ใกล้หมด', low.length]].map(x => '<div class="' + x[0] + '"><span><b>' + x[1] + '</b><br>' + x[2] + ' รายการ</span><span>(' + pct(x[2]) + '%)</span></div>').join('') +
+    '</div></div></div><div class="card"><h2>🗂️ วัสดุที่หมดแล้ว แยกตามประเภท</h2>' + (cats.map(([c, n]) => '<div class="row" style="margin-top:22px">' + pic({cat: c, name: c}, 'sm') + '<div class="grow"><b>' + esc(c) + '</b><div class="bar"><i style="width:' + (n * 100 / out.length) + '%"></i></div></div><span><b>' + n + '</b> รายการ</span></div>').join('') || '<p style="margin-top:20px">ไม่มีวัสดุหมด 🎉</p>') + '</div></div>' +
+    '<div class="card tablecard"><div class="row"><h2 class="grow">⚠️ รายการวัสดุที่หมดแล้ว (' + out.length + ' รายการ)</h2><button onclick="refresh()">🔄 รีเฟรช</button></div><table><thead><tr><th style="width:60px">#</th><th>รายการวัสดุ</th><th style="width:180px;text-align:center">จำนวนคงเหลือ</th></tr></thead><tbody>' +
+    (out.map((i, k) => '<tr data-n="' + esc(i.name) + '" data-a="open"><td>' + (k + 1) + '</td><td>' + pic(i, 'sm') + '<b>' + esc(i.name) + '</b> <span class="sub">(' + esc(i.code || '-') + ')</span></td><td style="text-align:center"><span class="badge none zero">' + i.stock + '</span></td></tr>').join('') || '<tr><td colspan="3">ของครบทุกรายการ 🎉</td></tr>') + '</tbody></table></div></div>';
   $('#view').innerHTML = '<div class="tiles">' +
     '<button class="tile" onclick="filter=\'\';go(\'items\')"><b>' + DB.items.length + '</b>🧰 รายการวัสดุ</button>' +
     '<button class="tile none" onclick="filter=\'none\';go(\'items\')"><b>' + out.length + '</b>😿 หมดแล้ว</button>' +
     '<button class="tile low" onclick="filter=\'low\';go(\'items\')"><b>' + low.length + '</b>🐥 ใกล้หมด</button>' +
     '<button class="tile out" onclick="go(\'report\')"><b>' + month + '</b>📤 เบิกเดือนนี้</button></div>' +
-    '<p style="margin-bottom:8px"><button class="in" style="width:100%" onclick="startBill()">🧾 สแกนใบส่งของเติมสต๊อก</button></p><div class="row"><button class="pri grow" onclick="scan(found)">📷 สแกนบาร์โค้ด</button><button class="grow" onclick="go(\'count\')">📋 นับสต๊อก</button></div>' +
-    '<h2>🔔 ต้องเติมของ</h2><div class="grid">' + (out.concat(low).slice(0, 12).map(card).join('') || '<div class="card">ของครบทุกรายการ 🎉</div>') + '</div>';
+    '<p class="m-only" style="margin-bottom:8px"><button class="in" style="width:100%" onclick="startBill()">🧾 สแกนใบส่งของเติมสต๊อก</button></p><div class="m-only"><div class="row"><button class="pri grow" onclick="scan(found)">📷 สแกนบาร์โค้ด</button><button class="grow" onclick="go(\'count\')">📋 นับสต๊อก</button></div>' +
+    '<h2>🔔 ต้องเติมของ</h2><div class="grid">' + (out.concat(low).slice(0, 12).map(card).join('') || '<div class="card">ของครบทุกรายการ 🎉</div>') + '</div></div>' + dash;
 }
 
 function itemsView() {
