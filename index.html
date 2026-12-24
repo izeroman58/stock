@@ -4,8 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>คลังวัสดุ อาคารสถานที่</title>
-<meta name="apple-mobile-web-app-title" content="คลังวัสดุ">
-<link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<meta name="apple-mobile-web-app-title" content="STOCK">
+<meta name="theme-color" content="#ff6a00">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;800&family=Mali:wght@500;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 @font-face{font-family:'SarabunOfficial';font-weight:400;src:local('TH Sarabun New'),local('THSarabunNew'),url('https://cdn.jsdelivr.net/npm/font-th-sarabun-new@1.0.0/fonts/THSarabunNew-webfont.woff') format('woff')}
 @font-face{font-family:'SarabunOfficial';font-weight:700;src:local('TH Sarabun New Bold'),local('THSarabunNew-Bold'),url('https://cdn.jsdelivr.net/npm/font-th-sarabun-new@1.0.0/fonts/THSarabunNew_bold-webfont.woff') format('woff')}
@@ -22,7 +26,7 @@ input:focus,select:focus{outline:0;border-color:var(--pri)}
 label{display:block;font-size:14px;color:var(--mute);margin:10px 0 3px}
 #app{max-width:1100px;margin:auto;padding:14px 14px 100px}
 header{display:flex;align-items:center;gap:10px;margin-bottom:12px}
-header .logo{font-size:28px;white-space:nowrap}header h1{font-size:20px}header p{font-size:12px;color:var(--mute)}header button{margin-left:auto}
+header .logo{width:56px;flex:none;line-height:0}.logo svg{width:100%}nav .brand svg{width:92px}header h1{font-size:20px}header p{font-size:12px;color:var(--mute)}header button{margin-left:auto}
 nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5}
 nav button{background:none;flex:1;max-width:120px;font-size:12px;padding:4px;color:var(--mute)}
 nav button span{display:block;font-size:22px}
@@ -82,7 +86,7 @@ nav .brand,nav .ico,.d-only{display:none}
 @media screen and (min-width:900px) and (min-height:500px){
   body{padding-left:184px}
   nav{top:0;right:auto;width:184px;flex-direction:column;justify-content:flex-start;gap:6px;padding:20px 10px;border:0;background:linear-gradient(170deg,#262558,#2f2a72 65%,#4b45a8);overflow:auto}
-  nav .brand{display:block;text-align:center;font-size:38px;margin-bottom:14px;white-space:nowrap}
+  nav .brand{display:block;text-align:center;margin-bottom:14px}
   nav button{flex:none;max-width:none;display:flex;align-items:center;gap:12px;font-size:16px;color:#e4e1ff;padding:10px 14px;text-align:left}
   nav button span{display:none}
   nav button .ico{display:block;width:22px;height:22px;flex:none}
@@ -112,7 +116,7 @@ nav .brand,nav .ico,.d-only{display:none}
 <body>
 <div id="app">
   <header>
-    <div class="logo">🧸📦</div>
+    <div class="logo"><svg viewBox="0 0 512 512" role="img" aria-label="STOCK RMUTI SURIN" font-family="Kanit,sans-serif" font-weight="800"><rect width="512" height="512" rx="112" fill="#ff6a00"/><path d="M256 56 386 120 256 184 126 120Z" fill="#fff"/><path d="M126 138 247 198 247 318 126 258Z" fill="#ffd9bd"/><path d="M386 138 265 198 265 318 386 258Z" fill="#ffc099"/><text x="256" y="414" text-anchor="middle" font-size="92" fill="#fff">STOCK</text><text x="256" y="462" text-anchor="middle" font-size="40" font-weight="500" fill="#fff">RMUTI SURIN</text></svg></div>
     <div><h1>คลังวัสดุ น่าใช้</h1><p>แผนกงานอาคารสถานที่และรักษาความปลอดภัย วข.สุรินทร์</p></div>
     <div class="acts d-only"><button onclick="startBill()">🧾 สแกนใบส่งของเติมสต๊อก</button><button onclick="scan(found)">📷 สแกนบาร์โค้ด</button><button onclick="go('count')">📋 นับสต๊อก</button></div>
     <button onclick="refresh()" aria-label="โหลดข้อมูลใหม่">🔄</button>
@@ -129,7 +133,7 @@ nav .brand,nav .ico,.d-only{display:none}
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.12.3/dist/JsBarcode.all.min.js"></script>
 <script src="config.js"></script>
 <script>
-const APP_VERSION = '1.1.0'; // เพิ่มเลขนี้ทุกครั้งที่อัปเดต
+const APP_VERSION = '1.2.0'; // เพิ่มเลขนี้ทุกครั้งที่อัปเดต
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = {
@@ -209,7 +213,7 @@ const ICONS = {home: ico('M3 11l9-8 9 8M5 10v10h14V10'), items: ico('M12 3l8 4.5
 const TABS = [['home','🏠','หน้าแรก'],['items','🧰','วัสดุ'],['cart','🛒','รับ/เบิก'],['count','📋','นับสต๊อก'],['report','🖨️','รายงาน']];
 function go(t) { tab = t; render(); scrollTo(0, 0); }
 function render() {
-  $('#nav').innerHTML = '<div class="brand">🧸📦</div>' + TABS.map(t => '<button class="' + (tab === t[0] ? 'on' : '') + '" onclick="go(\'' + t[0] + '\')"><span>' + t[1] + '</span>' + ICONS[t[0]] + t[2] + (t[0] === 'cart' && cart.lines.length ? ' (' + cart.lines.length + ')' : '') + '</button>').join('') + '<small class="ver">v' + APP_VERSION + '</small>';
+  $('#nav').innerHTML = '<div class="brand">' + $('header .logo').innerHTML + '</div>' + TABS.map(t => '<button class="' + (tab === t[0] ? 'on' : '') + '" onclick="go(\'' + t[0] + '\')"><span>' + t[1] + '</span>' + ICONS[t[0]] + t[2] + (t[0] === 'cart' && cart.lines.length ? ' (' + cart.lines.length + ')' : '') + '</button>').join('') + '<small class="ver">v' + APP_VERSION + '</small>';
   ({home, items: itemsView, cart: cartView, count: countView, report: reportView})[tab]();
 }
 
