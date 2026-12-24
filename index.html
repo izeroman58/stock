@@ -127,6 +127,11 @@ nav button.d-only{display:none}
 .thumb.fill{width:100%;height:auto;aspect-ratio:4/3;font-size:48px}
 body.pub nav,body.pub header button,body.pub header .acts{display:none!important}body.pub{padding-left:0}
 
+.cartgrid{margin-top:10px}.cartgrid>section{min-width:0}
+.pickrow{display:flex;width:100%;align-items:center;gap:10px;text-align:left;margin-top:6px;font-weight:400;background:#fff;border:1.5px solid var(--line);padding:6px 12px}
+.pickrow .grow{flex:1;min-width:0}
+.pickrow.sel{background:var(--pri-soft);border-color:#bdb4ee}.pickrow.empty{opacity:.5}
+button.logout{width:100%;background:#fff;border:1.5px solid #e5a5ad;color:#a3213a}
 /* ---------- เลขเวอร์ชัน ---------- */
 nav .ver{position:absolute;right:6px;top:-17px;font-size:10px;color:var(--mute);opacity:.6;pointer-events:none}
 nav .brand,nav .ico,.d-only{display:none}
@@ -149,6 +154,10 @@ nav .brand,nav .ico,.d-only{display:none}
   .d-only{display:block}
   header .acts{margin-left:auto;display:flex;gap:12px}
   header .acts button{background:#fff;border:1.5px solid #bdb4ee;color:#322b70}
+  .cartgrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:18px;align-items:start}
+  .cartgrid h2{margin:0 0 8px}
+  .pickcol #sug{max-height:max(240px,calc(100vh - 340px));overflow:auto;margin-top:6px}
+  nav button.out-btn{color:#ffc2c8}
   .tiles .tile{display:flex;align-items:center;justify-content:center;gap:16px;min-height:104px;font-size:18px}
   .dash{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
   .dash h2,.tablecard h2{margin:0 0 6px}
@@ -183,7 +192,7 @@ nav .brand,nav .ico,.d-only{display:none}
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.12.3/dist/JsBarcode.all.min.js"></script>
 <script src="config.js"></script>
 <script>
-const APP_VERSION = '2.0.0'; // เพิ่มเลขนี้ทุกครั้งที่อัปเดต
+const APP_VERSION = '2.1.0'; // เพิ่มเลขนี้ทุกครั้งที่อัปเดต
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = {
@@ -267,7 +276,7 @@ const matches = (i, q) => (i.name + ' ' + i.code + ' ' + i.cat).toLowerCase().in
 const staffList = () => '<datalist id="staff">' + DB.staff.map(s => '<option value="' + esc(s) + '">').join('') + '</datalist>';
 
 const ico = d => '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>';
-const ICONS = {do: ico('M12 5v14M5 12h14'), tools: ico('M14 7a4 4 0 0 0 5 5l-9 9-4-4 9-9a4 4 0 0 0-1-1zM14 7l3-3'), requests: ico('M4 5h16v14H4zM4 6l8 7 8-7'), org: ico('M3 21h18M5 21V10M19 21V10M2 10l10-7 10 7M9 21v-6h6v6'), gear: ico('M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2'), home: ico('M3 11l9-8 9 8M5 10v10h14V10'), items: ico('M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9'), cart: ico('M4 8h15l-4-4M20 16H5l4 4'), count: ico('M9 4H6v17h12V4h-3M9 3h6v3H9zM9 11h6M9 15h6'), report: ico('M5 20v-7M12 20V5M19 20v-11M3 21h18')};
+const ICONS = {exit: ico('M10 4H5v16h5M14 8l4 4-4 4M18 12H9'), do: ico('M12 5v14M5 12h14'), tools: ico('M14 7a4 4 0 0 0 5 5l-9 9-4-4 9-9a4 4 0 0 0-1-1zM14 7l3-3'), requests: ico('M4 5h16v14H4zM4 6l8 7 8-7'), org: ico('M3 21h18M5 21V10M19 21V10M2 10l10-7 10 7M9 21v-6h6v6'), gear: ico('M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2'), home: ico('M3 11l9-8 9 8M5 10v10h14V10'), items: ico('M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9'), cart: ico('M4 8h15l-4-4M20 16H5l4 4'), count: ico('M9 4H6v17h12V4h-3M9 3h6v3H9zM9 11h6M9 15h6'), report: ico('M5 20v-7M12 20V5M19 20v-11M3 21h18')};
 /* ---------- การ์ดวัสดุ ---------- */
 function card(i) {
   const s = status(i), n = esc(i.name);
@@ -382,7 +391,8 @@ function adminPanel(who, res) {
     '<label>ลิงก์เว็บงานอำนวยการ</label><input id="aurl" type="url" placeholder="https://..." value="' + esc(res.orgUrl) + '">' +
     '<label>อีเมลแจ้งเมื่อมีคำขอใหม่ (เว้นว่างถ้าไม่ต้องการ)</label><input id="amail" type="email" value="' + esc(res.notify || '') + '">' +
     '<label>รหัสผ่านใหม่ (เว้นว่างถ้าไม่เปลี่ยน)</label><input id="an1" type="password" autocomplete="new-password"><label>ยืนยันรหัสผ่านใหม่</label><input id="an2" type="password" autocomplete="new-password">' +
-    '<p style="margin-top:12px"><button class="pri" style="width:100%" id="asave">💾 บันทึก</button></p>');
+    '<p style="margin-top:12px"><button class="pri" style="width:100%" id="asave">💾 บันทึก</button></p><p style="margin-top:8px"><button class="logout" id="alogout">🚪 ออกจากระบบ</button></p>');
+  $('#alogout').onclick = logout;
   $('#asave').onclick = async () => {
     const url = $('#aurl').value.trim(), n = $('#an1').value;
     if (n !== $('#an2').value) return toast('รหัสใหม่ทั้งสองช่องไม่ตรงกัน');
@@ -552,28 +562,39 @@ function addToCart(i, type) {
   toast('ใส่ตะกร้าแล้ว: ' + i.name);
   if (tab === 'cart') render(); else go('cart');
 }
+const WIDE = matchMedia('screen and (min-width:900px) and (min-height:500px)');
+let cartQ = '', pickTop = 0;
+WIDE.addEventListener('change', () => { if (tab === 'cart' && !pubMode) render(); });
 function cartView() {
   const isIn = cart.type === 'in', m = cart.meta || (cart.meta = {date: today(), party: '', doc: '', note: ''});
   const f = (k, label, type, extra) => '<label>' + label + '</label><input data-m="' + k + '" type="' + (type || 'text') + '" value="' + esc(m[k]) + '" ' + (extra || '') + '>';
   $('#view').innerHTML = '<div class="row"><button class="grow ' + (!isIn ? 'out' : '') + '" id="tout">➖ เบิก / ตัดสต๊อก</button><button class="grow ' + (isIn ? 'in' : '') + '" id="tin">➕ รับเข้า</button></div>' +
-    '<div class="row" style="margin-top:10px"><input class="grow" id="cq" type="search" placeholder="🔍 พิมพ์ชื่อวัสดุเพื่อเพิ่ม"><button class="sq pri" id="cs" aria-label="สแกน">' + SCAN_ICON + '</button></div><div id="sug"></div>' +
-    (isIn ? '<p style="margin-top:10px"><button class="pri" style="width:100%" id="bill">🧾 สแกนใบส่งของ (เติมสต๊อก)</button></p>' : '') +
+    '<div class="cartgrid"><section class="pickcol"><h2 class="d-only">🔍 ค้นหารายการ</h2>' +
+    '<div class="row"><input class="grow" id="cq" type="search" placeholder="🔍 พิมพ์ชื่อวัสดุเพื่อเพิ่ม" value="' + esc(cartQ) + '"><button class="sq pri" id="cs" aria-label="สแกน">' + SCAN_ICON + '</button></div>' +
+    (isIn ? '<p style="margin-top:8px"><button class="pri" style="width:100%" id="bill">🧾 สแกนใบส่งของ (เติมสต๊อก)</button></p>' : '') +
+    '<div id="sug"></div></section>' +
+    '<section><h2 class="d-only">' + (isIn ? '📥 รายการรับเข้า' : '📤 รายการเบิก') + ' (' + cart.lines.length + ')</h2>' +
     '<table class="xl"><tr><th style="width:26px">#</th><th>รายการ</th><th style="width:62px">' + (isIn ? 'รับ' : 'เบิก') + '</th><th style="width:44px">หน่วย</th>' + (isIn ? '<th style="width:66px">ราคา</th>' : '<th style="width:40px">มี</th>') + '<th style="width:34px"></th></tr>' +
     (cart.lines.map((l, k) => { const i = item(l.name) || {unit: '', stock: 0};
       return '<tr><td>' + (k + 1) + '</td><td>' + esc(l.name) + '</td><td><input type="number" min="0" step="any" inputmode="decimal" data-q="' + k + '" value="' + l.qty + '" aria-label="จำนวน"></td><td>' + esc(i.unit) + '</td><td>' + (isIn ? '<input type="number" min="0" step="any" data-p="' + k + '" value="' + l.price + '" aria-label="ราคา/หน่วย">' : (i.track === false ? '-' : i.stock)) + '</td><td><button data-del="' + k + '" aria-label="ลบ">✕</button></td></tr>'; }).join('') || '<tr><td colspan="6" class="sub">ยังไม่มีรายการ ค้นหาหรือสแกนเพื่อเพิ่ม</td></tr>') + '</table>' +
     '<div class="card" style="margin-top:10px">' + f('date', 'วันที่', 'date') +
     (isIn ? f('party', 'ร้านค้า / รับจาก') + f('doc', 'เลขที่บิล / เอกสาร') + f('note', 'หมายเหตุ')
           : f('party', 'ผู้เบิก', 'text', 'list="staff"') + f('note', 'ใช้งาน / สถานที่') + '<p class="sub">เลขที่ใบเบิก: ออกอัตโนมัติ</p>') + staffList() +
-    '<p style="margin-top:12px"><button class="pri" style="width:100%" id="save"' + (cart.lines.length ? '' : ' disabled') + '>💾 บันทึก' + (isIn ? 'รับเข้า' : 'การเบิก') + '</button></p></div>';
-  const swap = t => { if (t !== cart.type) { closeScan(); cart = {type: t, lines: [], reqId: uid()}; render(); } };
+    '<p style="margin-top:12px"><button class="pri" style="width:100%" id="save"' + (cart.lines.length ? '' : ' disabled') + '>💾 บันทึก' + (isIn ? 'รับเข้า' : 'การเบิก') + '</button></p></div></section></div>';
+  const swap = t => { if (t !== cart.type) { closeScan(); cartQ = ''; pickTop = 0; cart = {type: t, lines: [], reqId: uid()}; render(); } };
   if (isIn) $('#bill').onclick = billScan;
   $('#tin').onclick = () => swap('in'); $('#tout').onclick = () => swap('out');
   $('#cs').onclick = toggleScan;
-  $('#cq').oninput = e => {
-    const list = e.target.value ? DB.items.filter(i => matches(i, e.target.value)).slice(0, 6) : [];
-    $('#sug').innerHTML = list.map((i, k) => '<p style="margin-top:6px"><button style="width:100%;text-align:left" data-k="' + k + '">' + pic(i, 'sm') + esc(i.name) + ' <span class="sub">(' + esc(qtyText(i)) + ')</span></button></p>').join('');
-    $('#sug').onclick = ev => { const b = ev.target.closest('button'); if (b) addToCart(list[b.dataset.k], cart.type); };
+  const sug = $('#sug');
+  const drawPick = () => {
+    const list = WIDE.matches ? DB.items.filter(i => matches(i, cartQ)) : cartQ ? DB.items.filter(i => matches(i, cartQ)).slice(0, 6) : [];
+    sug.innerHTML = list.map((i, k) => { const l = cart.lines.find(x => x.name === i.name);
+      return '<button class="pickrow' + (l ? ' sel' : '') + (!isIn && tracked(i) && i.stock <= 0 ? ' empty' : '') + '" data-k="' + k + '">' + pic(i, 'sm') + '<span class="grow">' + esc(i.name) + '<br><span class="sub">' + esc(qtyText(i)) + '</span></span><b>' + (l ? '✓ ' + esc(l.qty) : '＋') + '</b></button>'; }).join('') ||
+      (cartQ ? '<p class="sub">ไม่พบวัสดุ</p>' : '');
+    sug.onclick = ev => { const b = ev.target.closest('button'); if (!b) return; pickTop = sug.scrollTop; if (!WIDE.matches) cartQ = ''; addToCart(list[b.dataset.k], cart.type); };
   };
+  drawPick(); sug.scrollTop = pickTop;
+  $('#cq').oninput = e => { cartQ = e.target.value; drawPick(); sug.scrollTop = 0; };
   $('#view').querySelectorAll('[data-q]').forEach(x => x.oninput = () => cart.lines[x.dataset.q].qty = x.value);
   $('#view').querySelectorAll('[data-p]').forEach(x => x.oninput = () => cart.lines[x.dataset.p].price = x.value);
   $('#view').querySelectorAll('[data-m]').forEach(x => x.oninput = () => m[x.dataset.m] = x.value);
@@ -841,7 +862,7 @@ function render() {
   const n = openReqs().length, dot = k => n && (k === 'menu' || k === 'requests') ? '<em class="dot">' + n + '</em>' : '';
   $('#nav').innerHTML = '<div class="brand">' + $('header .logo').innerHTML + '</div>' +
     NAV.map(x => '<button class="' + x[3] + (tab === x[0] ? ' on' : '') + '" onclick="go(\'' + x[0] + '\')"><span>' + x[1] + '</span>' + (ICONS[x[0]] || ICONS.home) + x[2] + dot(x[0]) + '</button>').join('') +
-    '<button class="adm" onclick="openOrg()">' + ICONS.org + 'ไปหน้าเว็บงานอำนวยการ</button><button class="adm" onclick="adminLogin()">' + ICONS.gear + 'ผู้ดูแลระบบ</button><small class="ver">v' + APP_VERSION + '</small>';
+    '<button class="adm" onclick="openOrg()">' + ICONS.org + 'ไปหน้าเว็บงานอำนวยการ</button><button class="adm" onclick="adminLogin()">' + ICONS.gear + 'ผู้ดูแลระบบ</button><button class="adm out-btn" onclick="logout()">' + ICONS.exit + 'ออกจากระบบ</button><small class="ver">v' + APP_VERSION + '</small>';
   ({home, items: itemsView, cart: cartView, count: countView, report: reportView, do: doView, tools: toolsView, menu: menuView, requests: requestsView, loan: loanView, ask: askView})[tab]();
   drawHits();
 }
@@ -856,14 +877,14 @@ function menuView() {
   const n = openReqs().length;
   $('#view').innerHTML = '<div class="two">' + bigBtn('', '📨', 'คำขอเบิก/ยืม', "go('requests')", n ? n + ' รายการรอดำเนินการ' : '') + bigBtn('', '📋', 'นับสต๊อก', "go('count')") +
     bigBtn('', '🖨️', 'รายงาน', "go('report')") + bigBtn('', '🏛️', 'เว็บงานอำนวยการ', 'openOrg()') + bigBtn('', '⚙️', 'ผู้ดูแลระบบ', 'adminLogin()') +
-    bigBtn('', '👀', 'หน้าสาธารณะ', 'showPublic()') + bigBtn('', '🔗', 'คัดลอกลิงก์สาธารณะ', 'copyPublic()') + bigBtn('', '🚪', 'ออกจากระบบ', 'logout()') + '</div>';
+    bigBtn('', '👀', 'หน้าสาธารณะ', 'showPublic()') + bigBtn('', '🔗', 'คัดลอกลิงก์สาธารณะ', 'copyPublic()') + '</div><p style="margin-top:14px"><button class="logout" onclick="logout()">🚪 ออกจากระบบ</button></p>';
 }
 function copyPublic() {
   const u = location.href.split(/[?#]/)[0] + '?public';
   const show = () => modal('<h2>🔗 ลิงก์สาธารณะ</h2><input value="' + esc(u) + '" readonly onfocus="this.select()">');
   navigator.clipboard ? navigator.clipboard.writeText(u).then(() => toast('คัดลอกลิงก์แล้ว'), show) : show();
 }
-function logout() { if (!confirm('ออกจากระบบบนเครื่องนี้?')) return; pin = ''; store.set('pin', ''); showPublic(); }
+function logout() { if (!confirm('ออกจากระบบบนเครื่องนี้?')) return; pin = ''; store.set('pin', ''); DB = {items: [], moves: [], staff: []}; cart = {type: 'out', lines: [], reqId: uid()}; cartQ = ''; showPublic(); }
 
 /* ---------- หน้าแรก: สถิติ ---------- */
 function home() {
