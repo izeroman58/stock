@@ -82,14 +82,19 @@ h2{font-size:18px;margin:14px 0 8px}
 #paper .r{text-align:right}#paper .c{text-align:center}
 .signs{display:flex;flex-wrap:wrap;justify-content:space-around;margin-top:24pt;break-inside:avoid;gap:16pt}
 .signs div{text-align:center;min-width:70mm;line-height:1.7}
-.labels{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm}
-.labels div{border:1px dashed #999;text-align:center;padding:2mm;break-inside:avoid;font-size:13pt;overflow:hidden}
-.labels svg{max-width:100%;height:auto}
+#paper.sheets{width:210mm;padding:0;border:0;background:none;line-height:1.25}
+.lbpage{width:210mm;height:296mm;padding:8mm;box-sizing:border-box;display:grid;background:#fff;overflow:hidden;margin-bottom:5mm;break-after:page}
+.lbpage:only-child,.lbpage:last-child{margin-bottom:0;break-after:auto}.lbpage>p{grid-column:1/-1}
+.lb{border:1px dashed #777;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2mm 3mm;gap:1mm;overflow:hidden;min-height:0}
+.lb .ln{overflow-wrap:anywhere;max-width:100%}
+.lb svg{width:80%;max-width:130mm;flex:0 1 36%;min-height:9mm}
+input[type=range]{width:100%;padding:0}
 @media print{
   body{background:#fff}
   header,nav,.noprint,#toast,#busy,.modal,#scanner{display:none!important}
   #app{padding:0;max-width:none}#paperwrap{overflow:visible;margin:0}
   #paper,#paper.wide{border:0;width:auto;padding:0;zoom:1!important}
+  #paper.sheets{width:210mm}.lbpage{margin:0}
 }
 .thumb{width:58px;height:58px;flex:none;border-radius:14px;background:var(--pri-soft);display:inline-flex;align-items:center;justify-content:center;overflow:hidden;font-size:28px;cursor:pointer}
 .thumb img{width:100%;height:100%;object-fit:cover}.thumb.sm{width:40px;height:40px;font-size:20px;border-radius:10px;vertical-align:middle;margin-right:6px}.thumb.big{width:220px;height:220px;font-size:90px}
@@ -192,7 +197,7 @@ nav .brand,nav .ico,.d-only{display:none}
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.12.3/dist/JsBarcode.all.min.js"></script>
 <script src="config.js"></script>
 <script>
-const APP_VERSION = '2.1.0'; // เพิ่มเลขนี้ทุกครั้งที่อัปเดต
+const APP_VERSION = '2.2.0'; // เพิ่มเลขนี้ทุกครั้งที่อัปเดต
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = {
@@ -297,7 +302,7 @@ function itemsView() {
   const cats = [...new Set(DB.items.map(i => i.cat).filter(Boolean))];
   $('#view').innerHTML = '<div class="row"><input class="grow" id="q" type="search" placeholder="🔍 ค้นหาชื่อ / รหัส / ประเภท" value="' + esc(query) + '">' +
     '<button class="sq" id="sc" aria-label="สแกน">' + SCAN_ICON + '</button><button class="sq pri" id="add" aria-label="เพิ่มวัสดุใหม่">＋</button></div>' +
-    '<div class="chips" id="chips"></div><p style="margin-bottom:8px"><button id="catm">🗂️ จัดหมวดหมู่วัสดุ</button></p><div class="grid" id="list"></div>';
+    '<div class="chips" id="chips"></div><p style="margin-bottom:8px"><button id="catm">🗂️ จัดหมวดหมู่วัสดุ</button> <button id="labm">🏷️ พิมพ์บาร์โค้ด</button></p><div class="grid" id="list"></div>';
   const draw = () => {
     $('#chips').innerHTML = [['', 'ทั้งหมด']].concat(cats.map(c => [c, c])).map(c => '<button data-c="' + esc(c[0]) + '" class="' + (cat === c[0] && !filter ? 'on' : '') + '">' + esc(c[1]) + '</button>').join('') +
       (filter ? '<button class="on" data-x="1">' + (filter === 'none' ? 'หมดแล้ว' : 'ใกล้หมด') + ' ✕</button>' : '');
@@ -308,6 +313,7 @@ function itemsView() {
   $('#sc').onclick = () => toggleScan();
   $('#add').onclick = () => editItem(null);
   $('#catm').onclick = catManager;
+  $('#labm').onclick = () => { rep.kind = 'label'; go('report'); };
   draw();
 }
 
@@ -321,7 +327,7 @@ function detail(i) {
   $('#dout').onclick = () => { close_(); addToCart(i, 'out'); };
   $('#dph').onclick = () => photo(i);
   $('#ded').onclick = () => editItem(i);
-  $('#dlb').onclick = () => { close_(); rep.kind = 'label'; rep.one = i.name; go('report'); };
+  $('#dlb').onclick = () => { close_(); rep.kind = 'label'; lab.sel = new Set(['i:' + i.name]); go('report'); };
 }
 
 function editItem(i, code) {
@@ -723,28 +729,96 @@ const REPORTS = {
       .map(l => ({name: l.name, unit: l.unit, qty: l.qty - l.done - (l.k === 'm' && item(l.name) ? item(l.name).stock : 0)}));
     return head('บันทึกขอซื้อวัสดุ') + '<p style="text-align:right">เลขที่ ' + esc(q.buyNo || '................') + '<br>วันที่ ' + thDate(today()) + '</p><p style="text-indent:2.5cm">ด้วย ' + esc(q.who) + ' มีความจำเป็นต้องใช้วัสดุในงาน ' + esc(q.job) + ' (อ้างถึงคำขอเลขที่ ' + esc(q.no) + ') แต่วัสดุในคลังไม่เพียงพอ จึงขออนุมัติจัดซื้อดังรายการต่อไปนี้</p>' +
       table(ths(['ที่','รายการ','จำนวน','หน่วยนับ','ราคาต่อหน่วย','จำนวนเงิน']), short.map((l, k) => tr([[k + 1, 'c'], esc(l.name), [l.qty, 'r'], [esc(l.unit), 'c'], '', ''])).join('')) + sign(['เจ้าหน้าที่ดูแลสต๊อก', 'หัวหน้าแผนก', 'หัวหน้างาน']); }],
-  label: ['ป้ายบาร์โค้ด', () => '<div class="labels">' + DB.items.concat(toolsAll().map(t => ({name: t.name, code: t.code, cat: t.cat}))).filter(i => i.code && (rep.one ? i.name === rep.one || i.code === rep.one : (!rep.cat || i.cat === rep.cat))).map(i => '<div><svg class="bc" data-c="' + esc(i.code) + '"></svg><br>' + esc(i.name) + '</div>').join('') + '</div>']
+  label: ['ป้ายบาร์โค้ด', () => '']
 };
 const thaiNum = el => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (!n.parentNode.closest('svg')) n.nodeValue = n.nodeValue.replace(/\d/g, d => '๐๑๒๓๔๕๖๗๘๙'[d]); };
 
+/* ---------- ป้ายบาร์โค้ด A4 ---------- */
+const lab = Object.assign({n: 8, font: 100, copies: 1, bold: true, code: true, unit: true, cat: false}, store.get('label', {}), {sel: new Set(), q: '', group: '*'});
+const LAB_PT = [46, 40, 34, 28, 26, 24, 20, 19, 18, 17, 15, 15, 14, 14]; // ขนาดชื่อ (pt) ตามจำนวนป้ายต่อแผ่น
+const labAll = () => DB.items.map(i => ({key: 'i:' + i.name, name: i.name, code: i.code, cat: i.cat || '', unit: i.unit}))
+  .concat(toolsAll().map(t => ({key: 't:' + t.code, name: t.name, code: t.code, cat: 'เครื่องมือ', unit: ''}))).filter(x => x.code);
+const labShown = () => labAll().filter(x => (lab.group === '*' || x.cat === lab.group) && matches(x, lab.q));
+function labelControls() {
+  const cats = [...new Set(labAll().map(x => x.cat).filter(Boolean))];
+  const chk = (k, t) => '<label class="check"><input type="checkbox" data-l="' + k + '"' + (lab[k] ? ' checked' : '') + '>' + t + '</label>';
+  return '<label>1. เลือกวัสดุที่จะพิมพ์</label><div class="row"><select class="grow" id="lg"><option value="*">ทุกประเภท</option>' + cats.map(c => '<option value="' + esc(c) + '"' + (c === lab.group ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select>' +
+    '<input class="grow" id="lsq" type="search" placeholder="🔍 ค้นหา" value="' + esc(lab.q) + '"></div>' +
+    '<div class="row" style="margin-top:6px"><button id="lall">✅ เลือกที่แสดง</button><button id="lnone">ล้างที่เลือก</button><b class="grow" id="lcount" style="text-align:right"></b></div><div class="catlist" id="ll"></div>' +
+    '<label>2. จำนวนป้ายต่อกระดาษ A4: <b id="lnv">' + lab.n + '</b></label><input type="range" min="1" max="14" data-l="n" value="' + lab.n + '">' +
+    '<label>ขนาดตัวอักษร: <b id="lfv">' + lab.font + '%</b></label><input type="range" min="60" max="160" step="10" data-l="font" value="' + lab.font + '">' +
+    '<label>จำนวนสำเนาต่อรายการ</label><input type="number" min="1" max="100" inputmode="numeric" data-l="copies" value="' + lab.copies + '">' +
+    '<div class="row wrap">' + chk('bold', 'ตัวหนา') + chk('code', 'รหัส') + chk('unit', 'หน่วย') + chk('cat', 'ประเภท') + '</div>';
+}
+function bindLabels() {
+  const list = () => {
+    $('#ll').innerHTML = labShown().map(x => '<label><input type="checkbox" value="' + esc(x.key) + '"' + (lab.sel.has(x.key) ? ' checked' : '') + '><span>' + esc(x.name) + '<br><span class="sub">' + esc(x.code) + ' · ' + esc(x.cat) + '</span></span></label>').join('') || '<p class="sub">ไม่พบรายการ</p>';
+  };
+  $('#lg').onchange = e => { lab.group = e.target.value; list(); };
+  $('#lsq').oninput = e => { lab.q = e.target.value; list(); };
+  $('#ll').onchange = e => { e.target.checked ? lab.sel.add(e.target.value) : lab.sel.delete(e.target.value); drawLabels(); };
+  $('#lall').onclick = () => { labShown().forEach(x => lab.sel.add(x.key)); list(); drawLabels(); };
+  $('#lnone').onclick = () => { lab.sel.clear(); list(); drawLabels(); };
+  $('#view').querySelectorAll('[data-l]').forEach(x => x.oninput = () => {
+    const k = x.dataset.l;
+    lab[k] = x.type === 'checkbox' ? x.checked : k === 'copies' ? Math.min(100, Math.max(1, parseInt(x.value, 10) || 1)) : Number(x.value);
+    $('#lnv').textContent = lab.n; $('#lfv').textContent = lab.font + '%';
+    const {sel, q, group, ...keep} = lab; store.set('label', keep);
+    drawLabels();
+  });
+  list();
+}
+function drawLabels() {
+  const picked = labAll().filter(x => lab.sel.has(x.key)).flatMap(x => Array(lab.copies).fill(x));
+  const n = lab.n, cols = n <= 3 ? 1 : 2, rows = Math.ceil(n / cols), pt = LAB_PT[n - 1] * lab.font / 100;
+  const cell = x => '<div class="lb"><div class="ln" style="font-size:' + pt + 'pt;font-weight:' + (lab.bold ? 700 : 400) + '">' + esc(x.name) + '</div>' +
+    (lab.unit && x.unit || lab.cat && x.cat ? '<div style="font-size:' + pt * .6 + 'pt">' + esc([lab.cat ? x.cat : '', lab.unit && x.unit ? 'หน่วย: ' + x.unit : ''].filter(Boolean).join(' · ')) + '</div>' : '') +
+    '<svg class="bc" data-c="' + esc(x.code) + '"></svg>' + (lab.code ? '<div style="font-size:' + Math.max(9, pt * .6) + 'pt">' + esc(x.code) + '</div>' : '') + '</div>';
+  let h = '';
+  for (let p = 0; p < picked.length; p += n) h += '<div class="lbpage" style="grid-template-columns:repeat(' + cols + ',minmax(0,1fr));grid-template-rows:repeat(' + rows + ',minmax(0,1fr))">' + picked.slice(p, p + n).map(cell).join('') + '</div>';
+  $('#paper').innerHTML = h || '<div class="lbpage"><p style="text-align:center;margin-top:40mm">เลือกวัสดุด้านบนเพื่อดูตัวอย่างป้าย</p></div>';
+  $('#lcount').textContent = 'เลือก ' + lab.sel.size + ' · ' + Math.ceil(picked.length / n) + ' แผ่น';
+  $('#print').disabled = !picked.length;
+  $('#paper').querySelectorAll('svg.bc').forEach(s => {
+    try { JsBarcode(s, s.dataset.c, {format: 'CODE128', height: 60, width: 2, margin: 0, displayValue: false}); s.setAttribute('preserveAspectRatio', 'none'); }
+    catch (e) { s.outerHTML = '<div>' + esc(s.dataset.c) + '</div>'; }
+  });
+  $('#paper').style.zoom = 1;
+  fitLabels(); fitPaper();
+  if (document.fonts) document.fonts.ready.then(fitLabels);
+}
+function fitLabels() { // ข้อความยาวเกินช่อง ให้ย่อเอง
+  const paper = $('#paper'); if (!paper || !paper.querySelector('.lb')) return;
+  const z = paper.style.zoom; paper.style.zoom = 1;
+  paper.querySelectorAll('.lb').forEach(c => {
+    const texts = [...c.querySelectorAll('div')];
+    for (let k = 0; k < 30 && c.scrollHeight > c.clientHeight + 1; k++) texts.forEach(t => t.style.fontSize = Math.max(7, parseFloat(t.style.fontSize) * .93) + 'pt');
+  });
+  paper.style.zoom = z;
+}
+if (document.fonts) document.fonts.addEventListener('loadingdone', fitLabels); // ฟอนต์มาทีหลัง วัดใหม่
+function fitPaper() {
+  const paper = $('#paper'); // ย่อตัวอย่างให้พอดีจอ
+  paper.style.zoom = 1;
+  paper.style.zoom = Math.min(1, $('#paperwrap').clientWidth / paper.offsetWidth);
+}
 function reportView() {
   const k = rep.kind, cats = [...new Set(DB.items.map(i => i.cat).filter(Boolean))];
   const opt = (v, t, cur) => '<option value="' + esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + esc(t) + '</option>';
   $('#view').innerHTML = '<div class="card noprint"><label>เลือกเอกสาร</label><select data-r="kind">' + Object.entries(REPORTS).map(([v, r]) => opt(v, r[0], k)).join('') + '</select>' +
     (['move','issue','loans'].includes(k) ? '<div class="row"><div class="grow"><label>ตั้งแต่</label><input type="date" data-r="from" value="' + rep.from + '"></div><div class="grow"><label>ถึง</label><input type="date" data-r="to" value="' + rep.to + '"></div></div>' : '') +
-    (['stock','move','count','label'].includes(k) ? '<label>ประเภทวัสดุ</label><select data-r="cat">' + opt('', 'ทุกประเภท', rep.cat) + cats.map(c => opt(c, c, rep.cat)).join('') + '</select>' : '') +
-    (['card','label'].includes(k) ? '<label>วัสดุ</label><select data-r="one">' + (k === 'label' ? opt('', 'ทุกรายการ', rep.one) : '') + DB.items.map(i => opt(i.name, i.name, rep.one)).join('') + '</select>' : '') +
+    (['stock','move','count'].includes(k) ? '<label>ประเภทวัสดุ</label><select data-r="cat">' + opt('', 'ทุกประเภท', rep.cat) + cats.map(c => opt(c, c, rep.cat)).join('') + '</select>' : '') +
+    (k === 'label' ? labelControls() : '') +
+    (k === 'card' ? '<label>วัสดุ</label><select data-r="one">' + DB.items.map(i => opt(i.name, i.name, rep.one)).join('') + '</select>' : '') +
     (k === 'loanslip' || k === 'purchase' ? '<label>เลขที่</label><select data-r="no">' + opt('', 'เลือก...', rep.no) + (k === 'loanslip' ? [...new Set((DB.loans || []).filter(l => l.type === 'ยืม').map(l => l.no))].reverse() : (DB.requests || []).map(q => q.no).reverse()).map(n => opt(n, n, rep.no)).join('') + '</select>' : '') +
-    '<label class="check"><input type="checkbox" data-r="thai"' + (rep.thai ? ' checked' : '') + '>ใช้เลขไทย</label><button class="pri" style="width:100%" id="print">🖨️ พิมพ์ / บันทึกเป็น PDF</button></div>' +
-    '<div id="paperwrap"><div id="paper" class="' + (['move','card','issue','loans'].includes(k) ? 'wide' : '') + '">' + REPORTS[k][1]() + '</div></div>' +
-    '<style>@page{size:A4 ' + (['move','card','issue','loans'].includes(k) ? 'landscape' : 'portrait') + ';margin:15mm 12mm 15mm 18mm}</style>';
-  document.querySelectorAll('svg.bc').forEach(s => { try { JsBarcode(s, s.dataset.c, {format: 'CODE128', height: 40, width: 1.6, fontSize: 14, margin: 2}); } catch (e) { s.outerHTML = esc(s.dataset.c); } });
+    (k === 'label' ? '' : '<label class="check"><input type="checkbox" data-r="thai"' + (rep.thai ? ' checked' : '') + '>ใช้เลขไทย</label>') + '<button class="pri" style="width:100%" id="print">🖨️ พิมพ์ / บันทึกเป็น PDF</button></div>' +
+    '<div id="paperwrap"><div id="paper" class="' + (['move','card','issue','loans'].includes(k) ? 'wide' : k === 'label' ? 'sheets' : '') + '">' + REPORTS[k][1]() + '</div></div>' +
+    '<style>@page{size:A4 ' + (['move','card','issue','loans'].includes(k) ? 'landscape' : 'portrait') + ';margin:' + (k === 'label' ? '0' : '15mm 12mm 15mm 18mm') + '}</style>';
   if (rep.thai && k !== 'label') thaiNum($('#paper'));
-  const paper = $('#paper'); // ย่อตัวอย่างให้พอดีจอ
-  paper.style.zoom = Math.min(1, $('#paperwrap').clientWidth / paper.offsetWidth);
+  if (k === 'label') { bindLabels(); drawLabels(); } else fitPaper();
   $('#view').querySelectorAll('[data-r]').forEach(x => x.onchange = () => { rep[x.dataset.r] = x.type === 'checkbox' ? x.checked : x.value; if (x.dataset.r === 'no') rep.sig = ''; render(); });
   if (k === 'loanslip' && rep.no && !rep.sig) call('sig', {no: rep.no}).then(d => { if (d && d.img && tab === 'report') { rep.sig = d.img; render(); } });
-  $('#print').onclick = async () => { if (document.fonts) await document.fonts.ready; window.print(); };
+  $('#print').onclick = async () => { if (document.fonts) await document.fonts.ready; fitLabels(); window.print(); };
 }
 
 /* ===== รูปวัสดุ ===== */
@@ -964,7 +1038,7 @@ function toolDetail(code) {
   if ($('#tl')) $('#tl').onclick = () => { close_(); addLoan(t); };
   if ($('#tr')) $('#tr').onclick = () => returnForm(t);
   $('#ted').onclick = () => toolForm(t);
-  $('#tlb').onclick = () => { close_(); rep.kind = 'label'; rep.one = t.code; go('report'); };
+  $('#tlb').onclick = () => { close_(); rep.kind = 'label'; lab.sel = new Set(['t:' + t.code]); go('report'); };
 }
 function toolForm(t) {
   const v = t || {name: '', cat: TOOL_CATS[1], start: today(), note: '', status: 'ว่าง'}, locked = t && t.holder;
