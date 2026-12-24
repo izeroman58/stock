@@ -42,6 +42,11 @@ nav button.on{background:var(--pri-soft);color:var(--pri)}
 .chips button{white-space:nowrap;min-height:38px;padding:6px 12px;background:#fff;border:2px solid var(--line)}
 .chips button.on{border-color:var(--pri);background:var(--pri-soft)}
 .badge{font-size:12px;border-radius:99px;padding:2px 10px;white-space:nowrap;display:inline-block}
+.na{background:#ececf2;color:var(--mute)}
+.units{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.units button{min-height:36px;padding:4px 12px;background:#fff;border:2px solid var(--line)}
+.catlist{max-height:34vh;overflow:auto;margin-top:6px}.catlist label{display:flex;gap:10px;align-items:center;padding:8px 2px;border-bottom:1px dashed var(--line)}.catlist input{width:20px;min-height:20px;flex:none}
+nav b{font-weight:inherit;display:block}nav .d-only,nav .adm{display:none}
+header button+button{margin-left:0}
 .ok{background:var(--mint);color:var(--mint-ink)}.low{background:var(--lemon);color:var(--lemon-ink)}.none{background:var(--rose);color:var(--rose-ink)}
 .name{font-weight:600}.sub{font-size:13px;color:var(--mute)}
 .qty{font:700 24px Mali,sans-serif;text-align:right;line-height:1.1}
@@ -51,7 +56,17 @@ h2{font-size:18px;margin:14px 0 8px}
 .modal>div{background:var(--bg);width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:18px}
 @media(min-width:700px){.modal{align-items:center}.modal>div{border-radius:24px}}
 #toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:14px;z-index:30;display:none;max-width:92vw}
-#reader{width:100%;border-radius:16px;overflow:hidden;background:#eee}
+.cambox{position:relative;border-radius:18px;overflow:hidden;background:#222;height:180px}
+#reader{width:100%;height:100%;display:flex;align-items:center;overflow:hidden}
+#reader video{width:100%!important;height:auto!important;flex:none}
+.cambox .frame{position:absolute;left:7%;right:7%;top:52px;bottom:18px;border:3px solid #fffc;border-radius:14px;pointer-events:none}
+.cambox .frame:after{content:'';position:absolute;left:6%;right:6%;top:50%;border-top:2px solid #ff2d4a;box-shadow:0 0 8px #ff2d4a}
+.cambox .bar{position:absolute;left:8px;right:8px;top:6px;display:flex;align-items:center;gap:8px;color:#fff;text-shadow:0 1px 3px #000;z-index:2}
+.cambox .bar span{flex:1;min-width:0}.cambox .bar button{background:#0007;color:#fff;width:40px;min-height:40px;padding:0;border-radius:12px}
+.cambox .bar button.on{background:#ffb800;color:#000}
+.cambox .msg{position:absolute;inset:52px 20px 16px;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;font-size:14px}
+#scanner:not(:empty){position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;max-width:560px;margin:0 auto 8px}
+#scanres{max-height:32vh;overflow:auto}#scanres .card{margin-top:8px}
 #busy{position:fixed;inset:0;background:#fdf7fbcc;display:none;align-items:center;justify-content:center;z-index:20;font:700 20px Mali,sans-serif}
 .check{display:flex;gap:8px;align-items:center;margin:10px 0;color:var(--ink);font-size:15px}.check input{width:20px;min-height:20px}
 
@@ -72,12 +87,45 @@ h2{font-size:18px;margin:14px 0 8px}
 .labels svg{max-width:100%;height:auto}
 @media print{
   body{background:#fff}
-  header,nav,.noprint,#toast,#busy,.modal{display:none!important}
+  header,nav,.noprint,#toast,#busy,.modal,#scanner{display:none!important}
   #app{padding:0;max-width:none}#paperwrap{overflow:visible;margin:0}
   #paper,#paper.wide{border:0;width:auto;padding:0;zoom:1!important}
 }
 .thumb{width:58px;height:58px;flex:none;border-radius:14px;background:var(--pri-soft);display:inline-flex;align-items:center;justify-content:center;overflow:hidden;font-size:28px;cursor:pointer}
 .thumb img{width:100%;height:100%;object-fit:cover}.thumb.sm{width:40px;height:40px;font-size:20px;border-radius:10px;vertical-align:middle;margin-right:6px}.thumb.big{width:220px;height:220px;font-size:90px}
+
+/* ---------- v2 ---------- */
+.busy{background:#e3efff;color:#1d4f91}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.big{display:flex;flex-direction:column;align-items:center;gap:2px;padding:16px 8px;border-radius:20px;background:#fff;border:2px solid var(--line)}
+.big i{font-style:normal;font-size:30px}.big small{color:var(--rose-ink)}.big.mat{background:var(--pri-soft);border-color:#c9bdf3}.big.tl{background:#fff0e3;border-color:#ffc99c}
+.tlbtn{background:#ff6a00;color:#fff}.tcard>button{width:100%;margin-top:8px}
+.who{background:#f1f5fd;border-radius:12px;padding:8px 10px;margin-top:8px;font-size:14px}
+.stat{display:block;text-align:left;border-radius:14px;padding:8px 12px}.stat span{font-size:12px}.stat b{display:block;font:700 26px Mali,sans-serif;line-height:1.2}
+.c1{background:#ede9fe;color:#3c3489}.c2{background:#ffe0e8;color:#a3244d}.c3{background:#fff2c2;color:#7a5600}.c4{background:#ffe6da;color:#a9461f}.c5{background:#dcf6ea;color:#0b6b47}.c6{background:#e3efff;color:#1d4f91}
+.alert{width:100%;background:#ff6a00;color:#fff;margin-bottom:10px;animation:pulse 2s infinite}
+.home{display:grid;gap:10px}.home h2{margin:0 0 8px}.home .card.mat{border-color:#c9bdf3}.home .card.tl{border-color:#ffc99c}
+.anim{animation:up .5s both}.anim:nth-child(2){animation-delay:.08s}.anim:nth-child(3){animation-delay:.16s}.anim:nth-child(n+4){animation-delay:.24s}
+.li{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)}.li .grow{flex:1;min-width:0}
+.ring{width:110px;flex:none}.ring .arc{animation:arc 1.2s ease-out both}
+.cols{display:flex;justify-content:space-around;align-items:flex-end;text-align:center}.pair{display:flex;gap:3px;align-items:flex-end;height:94px;justify-content:center}
+.pair i{width:14px;border-radius:5px 5px 0 0;transform-origin:bottom;animation:gy .9s ease-out both}i.in,.key.in{background:#1faa59}i.ou,.key.ou{background:#ff6a00}.key{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 4px}
+.hb{display:grid;grid-template-columns:1fr auto;font-size:14px;margin-bottom:6px}.hb div{grid-column:1/3;height:8px;border-radius:9px;background:#eceaf6}.hb i{display:block;height:8px;border-radius:9px;background:var(--pri);transform-origin:left;animation:gx 1s ease-out both}
+@keyframes up{from{opacity:0;transform:translateY(14px)}}@keyframes gy{from{transform:scaleY(0)}}@keyframes gx{from{transform:scaleX(0)}}@keyframes arc{from{stroke-dasharray:0 100}}@keyframes pulse{50%{filter:brightness(1.12)}}
+@media(prefers-reduced-motion:reduce){.anim,.alert,.ring .arc,.pair i,.hb i{animation:none}}
+table.xl{width:100%;border-collapse:collapse;background:#fff;margin:10px 0;font-size:14px;line-height:1.3}
+.xl th,.xl td{border:1px solid #d9d5ea;padding:3px 5px;vertical-align:middle;text-align:left}.xl th{background:var(--pri-soft);font-weight:600;font-size:13px}
+.xl input{width:100%;min-width:0;min-height:32px;padding:2px 4px;border-radius:6px;text-align:center}.xl td>button{min-height:30px;width:100%;padding:0;background:none;color:var(--rose-ink)}
+.sug{display:block;width:100%;text-align:left;margin-top:6px}
+.sig{width:100%;border:2px dashed #b9b3d8;border-radius:12px;background:#fff;touch-action:none}.sigimg{height:48px;vertical-align:middle}
+.dot{font-style:normal;background:#e8404a;color:#fff;border-radius:99px;font-size:10px;padding:0 6px;margin-left:3px}
+nav button.fab span{background:#ff6a00;color:#fff;border-radius:99px;width:44px;height:30px;line-height:30px;margin:0 auto;font-size:16px}
+nav button.d-only{display:none}
+.seg{display:flex;gap:6px;margin:10px 0}.seg button{flex:1;background:#fff;border:2px solid var(--line);padding:6px 2px;font-size:14px}.seg button.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}.gallery.reqs{grid-template-columns:1fr}
+.g{background:#fff;border:1px solid var(--line);border-radius:18px;padding:8px;display:flex;flex-direction:column;gap:4px;align-items:flex-start;animation:up .4s both}.g>button{width:100%;margin-top:auto;min-height:38px}
+.thumb.fill{width:100%;height:auto;aspect-ratio:4/3;font-size:48px}
+body.pub nav,body.pub header button,body.pub header .acts{display:none!important}body.pub{padding-left:0}
 
 /* ---------- เลขเวอร์ชัน ---------- */
 nav .ver{position:absolute;right:6px;top:-17px;font-size:10px;color:var(--mute);opacity:.6;pointer-events:none}
@@ -89,6 +137,8 @@ nav .brand,nav .ico,.d-only{display:none}
   nav .brand{display:block;text-align:center;margin-bottom:14px}
   nav button{flex:none;max-width:none;display:flex;align-items:center;gap:12px;font-size:16px;color:#e4e1ff;padding:10px 14px;text-align:left}
   nav button span{display:none}
+  nav button.m-only{display:none!important}nav b.d-only{display:block}nav button.adm,nav button.d-only{display:flex}
+  nav button.fab span{display:none}.home{grid-template-columns:1fr 1fr;align-items:start}
   nav button .ico{display:block;width:22px;height:22px;flex:none}
   nav button.on{background:#6253c4;color:#fff}
   nav .ver{position:static;margin-top:auto;align-self:flex-end;color:#fff;opacity:.45;font-size:11px}
@@ -118,10 +168,10 @@ nav .brand,nav .ico,.d-only{display:none}
   <header>
     <div class="logo"><svg viewBox="0 0 512 512" role="img" aria-label="STOCK RMUTI SURIN" font-family="Kanit,sans-serif" font-weight="800"><rect width="512" height="512" rx="112" fill="#ff6a00"/><path d="M256 56 386 120 256 184 126 120Z" fill="#fff"/><path d="M126 138 247 198 247 318 126 258Z" fill="#ffd9bd"/><path d="M386 138 265 198 265 318 386 258Z" fill="#ffc099"/><text x="256" y="414" text-anchor="middle" font-size="92" fill="#fff">STOCK</text><text x="256" y="462" text-anchor="middle" font-size="40" font-weight="500" fill="#fff">RMUTI SURIN</text></svg></div>
     <div><h1>คลังวัสดุ น่าใช้</h1><p>แผนกงานอาคารสถานที่และรักษาความปลอดภัย วข.สุรินทร์</p></div>
-    <div class="acts d-only"><button onclick="startBill()">🧾 สแกนใบส่งของเติมสต๊อก</button><button onclick="scan(found)">📷 สแกนบาร์โค้ด</button><button onclick="go('count')">📋 นับสต๊อก</button></div>
-    <button onclick="refresh()" aria-label="โหลดข้อมูลใหม่">🔄</button>
+    <div class="acts d-only"><button onclick="startBill()">🧾 สแกนใบส่งของเติมสต๊อก</button><button onclick="toggleScan()" id="hscan">📷 สแกนบาร์โค้ด</button><button onclick="go('count')">📋 นับสต๊อก</button></div>
+    <button onclick="adminLogin()" aria-label="ผู้ดูแลระบบ">⚙️</button><button onclick="refresh()" aria-label="โหลดข้อมูลใหม่">🔄</button>
   </header>
-  <main id="view"></main>
+  <div id="scanner"></div><main id="view"></main>
 </div>
 <nav class="noprint" id="nav"></nav>
 <div id="modal"></div>
@@ -133,7 +183,7 @@ nav .brand,nav .ico,.d-only{display:none}
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.12.3/dist/JsBarcode.all.min.js"></script>
 <script src="config.js"></script>
 <script>
-const APP_VERSION = '1.2.0'; // เพิ่มเลขนี้ทุกครั้งที่อัปเดต
+const APP_VERSION = '2.0.0'; // เพิ่มเลขนี้ทุกครั้งที่อัปเดต
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = {
@@ -166,13 +216,13 @@ async function call(action, data) {
       res = await r.json();
     }
     if (!res.ok) throw new Error(res.error);
-    if (action === 'bill') return res.data;
+    if (['bill', 'admin', 'public', 'request', 'notifyReturn', 'sig'].includes(action)) return res.data;
     if (action === 'images' || action === 'photo') PHOTOS = res.data; else DB = res.data;
     applyPhotos();
     return true;
   } catch (e) {
     toast('⚠️ ' + (e instanceof TypeError && !inApps ? 'เชื่อมต่อไม่ได้ ตรวจลิงก์ และตั้งสิทธิ์เว็บแอปเป็น "ทุกคน"' : e.message || 'เชื่อมต่อไม่สำเร็จ'));
-    if (/PIN/.test(e.message)) login();
+    if (/PIN/.test(e.message) && !pubMode) login();
     return false;
   } finally { $('#busy').style.display = 'none'; }
 }
@@ -180,10 +230,12 @@ async function start() { if (!await call('load')) return false; await call('imag
 async function refresh() { if (await start()) toast('อัปเดตข้อมูลแล้ว ✨'); }
 
 function login() {
+  closeScan();
   modal('<h2>🔐 เข้าสู่ระบบ</h2>' +
     (inApps || window.API_URL ? '' : '<label>ลิงก์เว็บแอป Apps Script (ลงท้าย /exec)</label><input id="lapi" value="' + esc(store.get('api', '')) + '">') +
     '<label>รหัส PIN</label><input id="lpin" type="password" inputmode="numeric" autocomplete="current-password">' +
-    '<p style="margin-top:12px"><button class="pri" style="width:100%" id="lgo">เข้าใช้งาน</button></p>', true);
+    '<p style="margin-top:12px"><button class="pri" style="width:100%" id="lgo">เข้าใช้งาน</button></p>' + (inApps || apiUrl() ? '<p style="margin-top:8px"><button style="width:100%" id="lpub">👀 ดูของคงเหลือ / ส่งคำขอ (ไม่ต้องใช้ PIN)</button></p>' : ''), true);
+  if ($('#lpub')) $('#lpub').onclick = showPublic;
   $('#lgo').onclick = async () => {
     if (!inApps && !window.API_URL) {
       const u = $('#lapi').value.trim();
@@ -204,63 +256,39 @@ function modal(html, locked) {
 }
 function close_() { stopCam(); $('#modal').innerHTML = ''; }
 const item = n => DB.items.find(i => i.name === n);
-const status = i => i.stock <= 0 ? ['none', 'หมด'] : (i.min != null && i.stock <= i.min) ? ['low', 'ใกล้หมด'] : ['ok', 'พร้อมใช้'];
+const tracked = i => i.track !== false;
+const qtyText = i => tracked(i) ? i.stock + ' ' + i.unit : 'ไม่นับสต๊อก · ' + i.unit;
+// คอมพิวเตอร์ (ใช้เมาส์) ไม่เปิดกล้อง ใช้พิมพ์หรือยิงบาร์โค้ดแทน
+const NOCAM = matchMedia('(hover: hover) and (pointer: fine)').matches;
+const SCAN_ICON = NOCAM ? '🔎' : '📷';
+const UNITS = ['ชิ้น', 'อัน', 'แผ่น', 'เส้น', 'ถุง', 'กล่อง'];
+const status = i => !tracked(i) ? ['na', 'ไม่นับสต๊อก'] : i.stock <= 0 ? ['none', 'หมด'] : (i.min != null && i.stock <= i.min) ? ['low', 'ใกล้หมด'] : ['ok', 'พร้อมใช้'];
 const matches = (i, q) => (i.name + ' ' + i.code + ' ' + i.cat).toLowerCase().includes(q.trim().toLowerCase());
 const staffList = () => '<datalist id="staff">' + DB.staff.map(s => '<option value="' + esc(s) + '">').join('') + '</datalist>';
 
 const ico = d => '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>';
-const ICONS = {home: ico('M3 11l9-8 9 8M5 10v10h14V10'), items: ico('M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9'), cart: ico('M4 8h15l-4-4M20 16H5l4 4'), count: ico('M9 4H6v17h12V4h-3M9 3h6v3H9zM9 11h6M9 15h6'), report: ico('M5 20v-7M12 20V5M19 20v-11M3 21h18')};
-const TABS = [['home','🏠','หน้าแรก'],['items','🧰','วัสดุ'],['cart','🛒','รับ/เบิก'],['count','📋','นับสต๊อก'],['report','🖨️','รายงาน']];
-function go(t) { tab = t; render(); scrollTo(0, 0); }
-function render() {
-  $('#nav').innerHTML = '<div class="brand">' + $('header .logo').innerHTML + '</div>' + TABS.map(t => '<button class="' + (tab === t[0] ? 'on' : '') + '" onclick="go(\'' + t[0] + '\')"><span>' + t[1] + '</span>' + ICONS[t[0]] + t[2] + (t[0] === 'cart' && cart.lines.length ? ' (' + cart.lines.length + ')' : '') + '</button>').join('') + '<small class="ver">v' + APP_VERSION + '</small>';
-  ({home, items: itemsView, cart: cartView, count: countView, report: reportView})[tab]();
-}
-
+const ICONS = {do: ico('M12 5v14M5 12h14'), tools: ico('M14 7a4 4 0 0 0 5 5l-9 9-4-4 9-9a4 4 0 0 0-1-1zM14 7l3-3'), requests: ico('M4 5h16v14H4zM4 6l8 7 8-7'), org: ico('M3 21h18M5 21V10M19 21V10M2 10l10-7 10 7M9 21v-6h6v6'), gear: ico('M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2'), home: ico('M3 11l9-8 9 8M5 10v10h14V10'), items: ico('M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9'), cart: ico('M4 8h15l-4-4M20 16H5l4 4'), count: ico('M9 4H6v17h12V4h-3M9 3h6v3H9zM9 11h6M9 15h6'), report: ico('M5 20v-7M12 20V5M19 20v-11M3 21h18')};
 /* ---------- การ์ดวัสดุ ---------- */
 function card(i) {
   const s = status(i), n = esc(i.name);
   return '<div class="card" data-n="' + n + '"><div class="row" data-a="open"><span data-a="photo" role="button" aria-label="เปลี่ยนรูป">' + pic(i) + '</span><div class="grow"><div class="name">' + n + '</div>' +
     '<div class="sub">' + esc(i.cat) + ' · ' + esc(i.code) + '</div><span class="badge ' + s[0] + '">' + s[1] + '</span></div>' +
-    '<div class="qty">' + i.stock + '<div class="sub">' + esc(i.unit) + '</div></div></div>' +
+    '<div class="qty">' + (tracked(i) ? i.stock + ' ' : '') + '<span class="sub">' + esc(i.unit) + '</span></div></div>' +
     '<div class="row" style="margin-top:8px"><button class="in grow" data-a="in">➕ รับเข้า</button><button class="out grow" data-a="out">➖ ตัดสต๊อก</button></div></div>';
 }
 document.addEventListener('click', e => {
-  const a = e.target.closest('#view [data-a]'); if (!a) return;
-  const i = item(a.closest('[data-n]').dataset.n); if (!i) return;
+  const a = e.target.closest('#view [data-a], #scanres [data-a]'); if (!a) return;
+  const row = a.closest('[data-n]'), i = row && item(row.dataset.n); if (!i) return;
   if (a.dataset.a === 'photo') photo(i);
   else if (a.dataset.a === 'open') detail(i);
   else if (a.dataset.a === 'in' || a.dataset.a === 'out') addToCart(i, a.dataset.a);
 });
 
-function home() {
-  const out = DB.items.filter(i => i.stock <= 0), low = DB.items.filter(i => status(i)[0] === 'low');
-  const month = DB.moves.filter(m => m.date.slice(0, 7) === today().slice(0, 7) && m.t === 'out').length;
-  const total = DB.items.length, ok = total - out.length - low.length;
-  const pct = n => total ? (n * 100 / total).toFixed(1) : '0.0';
-  let at = 25;
-  const ring = [[ok, '#1faa59'], [out.length, '#e8404a'], [low.length, '#f5b400']].map(([n, c]) => { const p = total ? n * 100 / total : 0, seg = '<circle r="15.915" cx="21" cy="21" fill="none" stroke="' + c + '" stroke-width="8" stroke-dasharray="' + p + ' ' + (100 - p) + '" stroke-dashoffset="' + at + '"/>'; at -= p; return p ? seg : ''; }).join('');
-  const byCat = {}; out.forEach(i => byCat[i.cat || 'ไม่ระบุประเภท'] = (byCat[i.cat || 'ไม่ระบุประเภท'] || 0) + 1);
-  const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
-  const dash = '<div class="d-only"><div class="dash"><div class="card"><h2>📊 สถานะสต๊อกวัสดุ</h2><p class="sub">สัดส่วนรายการวัสดุทั้งหมด ' + total + ' รายการ</p><div class="donut"><svg viewBox="0 0 42 42" role="img" aria-label="ปกติ ' + ok + ' หมด ' + out.length + ' ใกล้หมด ' + low.length + '">' + ring + '<text x="21" y="21" text-anchor="middle" font-size="8" font-weight="700" fill="#3d3552">' + total + '</text><text x="21" y="26" text-anchor="middle" font-size="3.5" fill="#3d3552">รายการ</text></svg><div class="legend">' +
-    [['ok', '🟢 ปกติ', ok], ['none', '🔴 หมดแล้ว', out.length], ['low', '🟡 ใกล้หมด', low.length]].map(x => '<div class="' + x[0] + '"><span><b>' + x[1] + '</b><br>' + x[2] + ' รายการ</span><span>(' + pct(x[2]) + '%)</span></div>').join('') +
-    '</div></div></div><div class="card"><h2>🗂️ วัสดุที่หมดแล้ว แยกตามประเภท</h2>' + (cats.map(([c, n]) => '<div class="row" style="margin-top:22px">' + pic({cat: c, name: c}, 'sm') + '<div class="grow"><b>' + esc(c) + '</b><div class="bar"><i style="width:' + (n * 100 / out.length) + '%"></i></div></div><span><b>' + n + '</b> รายการ</span></div>').join('') || '<p style="margin-top:20px">ไม่มีวัสดุหมด 🎉</p>') + '</div></div>' +
-    '<div class="card tablecard"><div class="row"><h2 class="grow">⚠️ รายการวัสดุที่หมดแล้ว (' + out.length + ' รายการ)</h2><button onclick="refresh()">🔄 รีเฟรช</button></div><table><thead><tr><th style="width:60px">#</th><th>รายการวัสดุ</th><th style="width:180px;text-align:center">จำนวนคงเหลือ</th></tr></thead><tbody>' +
-    (out.map((i, k) => '<tr data-n="' + esc(i.name) + '" data-a="open"><td>' + (k + 1) + '</td><td>' + pic(i, 'sm') + '<b>' + esc(i.name) + '</b> <span class="sub">(' + esc(i.code || '-') + ')</span></td><td style="text-align:center"><span class="badge none zero">' + i.stock + '</span></td></tr>').join('') || '<tr><td colspan="3">ของครบทุกรายการ 🎉</td></tr>') + '</tbody></table></div></div>';
-  $('#view').innerHTML = '<div class="tiles">' +
-    '<button class="tile" onclick="filter=\'\';go(\'items\')"><b>' + DB.items.length + '</b>🧰 รายการวัสดุ</button>' +
-    '<button class="tile none" onclick="filter=\'none\';go(\'items\')"><b>' + out.length + '</b>😿 หมดแล้ว</button>' +
-    '<button class="tile low" onclick="filter=\'low\';go(\'items\')"><b>' + low.length + '</b>🐥 ใกล้หมด</button>' +
-    '<button class="tile out" onclick="go(\'report\')"><b>' + month + '</b>📤 เบิกเดือนนี้</button></div>' +
-    '<p class="m-only" style="margin-bottom:8px"><button class="in" style="width:100%" onclick="startBill()">🧾 สแกนใบส่งของเติมสต๊อก</button></p><div class="m-only"><div class="row"><button class="pri grow" onclick="scan(found)">📷 สแกนบาร์โค้ด</button><button class="grow" onclick="go(\'count\')">📋 นับสต๊อก</button></div>' +
-    '<h2>🔔 ต้องเติมของ</h2><div class="grid">' + (out.concat(low).slice(0, 12).map(card).join('') || '<div class="card">ของครบทุกรายการ 🎉</div>') + '</div></div>' + dash;
-}
-
 function itemsView() {
   const cats = [...new Set(DB.items.map(i => i.cat).filter(Boolean))];
   $('#view').innerHTML = '<div class="row"><input class="grow" id="q" type="search" placeholder="🔍 ค้นหาชื่อ / รหัส / ประเภท" value="' + esc(query) + '">' +
-    '<button class="sq" id="sc" aria-label="สแกน">📷</button><button class="sq pri" id="add" aria-label="เพิ่มวัสดุใหม่">＋</button></div>' +
-    '<div class="chips" id="chips"></div><div class="grid" id="list"></div>';
+    '<button class="sq" id="sc" aria-label="สแกน">' + SCAN_ICON + '</button><button class="sq pri" id="add" aria-label="เพิ่มวัสดุใหม่">＋</button></div>' +
+    '<div class="chips" id="chips"></div><p style="margin-bottom:8px"><button id="catm">🗂️ จัดหมวดหมู่วัสดุ</button></p><div class="grid" id="list"></div>';
   const draw = () => {
     $('#chips').innerHTML = [['', 'ทั้งหมด']].concat(cats.map(c => [c, c])).map(c => '<button data-c="' + esc(c[0]) + '" class="' + (cat === c[0] && !filter ? 'on' : '') + '">' + esc(c[1]) + '</button>').join('') +
       (filter ? '<button class="on" data-x="1">' + (filter === 'none' ? 'หมดแล้ว' : 'ใกล้หมด') + ' ✕</button>' : '');
@@ -268,15 +296,16 @@ function itemsView() {
   };
   $('#q').oninput = e => { query = e.target.value; draw(); };
   $('#chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; filter = ''; if (!b.dataset.x) cat = b.dataset.c; draw(); };
-  $('#sc').onclick = () => scan(found);
+  $('#sc').onclick = () => toggleScan();
   $('#add').onclick = () => editItem(null);
+  $('#catm').onclick = catManager;
   draw();
 }
 
 function detail(i) {
   const hist = DB.moves.filter(m => m.name === i.name).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
   modal('<h2>' + esc(i.name) + '</h2>' + '<div style="text-align:center;margin:8px 0">' + pic(i, 'big') + '<p><button id="dph">📷 เปลี่ยนรูป</button></p></div>' +
-    '<p>คงเหลือ <b>' + i.stock + ' ' + esc(i.unit) + '</b> · ต่ำสุด ' + (i.min ?? '-') + ' · สูงสุด ' + (i.max ?? '-') + '</p><p class="sub">' + esc(i.cat) + ' · บาร์โค้ด ' + esc(i.code || '-') + '</p>' +
+    (tracked(i) ? '<p>คงเหลือ <b>' + i.stock + ' ' + esc(i.unit) + '</b> · ต่ำสุด ' + (i.min ?? '-') + ' · สูงสุด ' + (i.max ?? '-') + '</p>' : '<p><span class="badge na">ไม่นับสต๊อก</span> หน่วย ' + esc(i.unit) + '</p>') + '<p class="sub">' + esc(i.cat) + ' · บาร์โค้ด ' + esc(i.code || '-') + '</p>' +
     '<div class="row wrap" style="margin-top:8px"><button class="in" id="din">➕ รับเข้า</button><button class="out" id="dout">➖ ตัดสต๊อก</button><button id="ded">✏️ แก้ไข</button><button id="dlb">🏷️ ป้าย</button></div>' +
     '<h2>ประวัติล่าสุด</h2>' + (hist.map(m => '<div class="row"><span class="grow sub">' + thDate(m.date) + ' · ' + esc(m.party || m.note) + '</span><span class="badge ' + (m.t === 'in' ? 'ok">+' : 'none">−') + m.qty + '</span></div>').join('') || '<p class="sub">ยังไม่มีประวัติ</p>'));
   $('#din').onclick = () => { close_(); addToCart(i, 'in'); };
@@ -291,55 +320,209 @@ function editItem(i, code) {
   const opts = k => [...new Set(DB.items.map(x => x[k]).filter(Boolean))].map(x => '<option value="' + esc(x) + '">').join('');
   modal('<h2>' + (i ? '✏️ แก้ไขวัสดุ' : '🌱 เพิ่มวัสดุใหม่') + '</h2>' +
     '<label>ชื่อวัสดุ</label><input id="en" value="' + esc(v.name) + '"' + (i ? ' disabled' : '') + '>' +
-    '<div class="row"><div class="grow"><label>หน่วยนับ</label><input id="eu" list="units" value="' + esc(v.unit) + '"></div><div class="grow"><label>ประเภท</label><input id="ec" list="cats" value="' + esc(v.cat) + '"></div></div>' +
-    '<div class="row"><div class="grow"><label>ยอดต่ำสุด (เตือนใกล้หมด)</label><input id="emin" type="number" min="0" value="' + (v.min ?? '') + '"></div><div class="grow"><label>ยอดสูงสุด</label><input id="emax" type="number" min="0" value="' + (v.max ?? '') + '"></div></div>' +
+    '<div class="row"><div class="grow"><label>หน่วยนับ (จำเป็น)</label><input id="eu" list="units" value="' + esc(v.unit) + '"></div><div class="grow"><label>ประเภท</label><input id="ec" list="cats" value="' + esc(v.cat) + '"></div></div>' +
+    '<div class="units" id="ub">' + UNITS.map(u => '<button type="button">' + u + '</button>').join('') + '</div>' +
+    '<label class="check"><input type="checkbox" id="etr"' + (v.track !== false ? ' checked' : '') + '>นับสต๊อกวัสดุรายการนี้</label>' +
+    '<div class="row" id="mm"' + (v.track !== false ? '' : ' style="display:none"') + '><div class="grow"><label>ขั้นต่ำที่ควรมี (จำเป็น)</label><input id="emin" type="number" min="0" value="' + (v.min ?? '') + '"></div><div class="grow"><label>ยอดสูงสุด</label><input id="emax" type="number" min="0" value="' + (v.max ?? '') + '"></div></div>' +
     '<label>บาร์โค้ด (เว้นว่างเพื่อให้ระบบสร้างให้)</label><div class="row"><input class="grow" id="eb" value="' + esc(v.code) + '"><button class="sq" id="es" aria-label="สแกน">📷</button></div>' +
-    '<datalist id="units">' + opts('unit') + '</datalist><datalist id="cats">' + opts('cat') + '</datalist>' +
+    '<datalist id="units">' + [...new Set(UNITS.concat(DB.items.map(x => x.unit).filter(Boolean)))].map(u => '<option value="' + esc(u) + '">').join('') + '</datalist><datalist id="cats">' + opts('cat') + '</datalist>' +
     '<p style="margin-top:12px"><button class="pri" style="width:100%" id="esave">💾 บันทึก</button></p>');
-  const read = () => ({orig: i && i.name, name: $('#en').value, unit: $('#eu').value, cat: $('#ec').value, min: $('#emin').value, max: $('#emax').value, code: $('#eb').value});
-  $('#es').onclick = () => { const d = read(); scan(c => { close_(); editItem(i); $('#en').value = d.name; $('#eu').value = d.unit; $('#ec').value = d.cat; $('#emin').value = d.min; $('#emax').value = d.max; $('#eb').value = c; }); };
-  $('#esave').onclick = async () => { if (await call('saveItem', read())) { close_(); render(); toast('บันทึกแล้ว 🎀'); } };
+  const read = () => ({orig: i && i.name, name: $('#en').value, unit: $('#eu').value, cat: $('#ec').value, min: $('#emin').value, max: $('#emax').value, code: $('#eb').value, track: $('#etr').checked});
+  $('#ub').onclick = e => { if (e.target.tagName === 'BUTTON') $('#eu').value = e.target.textContent; };
+  $('#etr').onchange = e => $('#mm').style.display = e.target.checked ? '' : 'none';
+  if (NOCAM) $('#es').hidden = true;
+  $('#es').onclick = () => { const d = read(); scan(c => { close_(); editItem(i); $('#en').value = d.name; $('#eu').value = d.unit; $('#ec').value = d.cat; $('#emin').value = d.min; $('#emax').value = d.max; $('#eb').value = c; $('#etr').checked = d.track; $('#etr').onchange({target: $('#etr')}); }); };
+  $('#esave').onclick = async () => {
+    const d = read();
+    if (!d.unit.trim()) return toast('กรุณาระบุหน่วยนับ');
+    if (d.track && d.min === '') return toast('กรุณาระบุขั้นต่ำที่ควรมีในสต๊อก');
+    if (await call('saveItem', d)) { close_(); render(); toast('บันทึกแล้ว 🎀'); } };
+}
+
+/* ---------- หมวดหมู่ ---------- */
+function catManager() {
+  const cats = [...new Set(DB.items.map(i => i.cat).filter(Boolean))], picked = new Set();
+  modal('<h2>🗂️ จัดหมวดหมู่วัสดุ</h2><label>1. เลือกวัสดุ</label><select id="cf"><option value="*">ทุกหมวด</option><option value="">ยังไม่มีหมวด</option>' + cats.map(c => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join('') + '</select>' +
+    '<input id="cqq" type="search" placeholder="🔍 ค้นหาชื่อวัสดุ" style="margin-top:6px"><label class="check"><input type="checkbox" id="call">เลือกทั้งหมดที่แสดง</label><div class="catlist" id="cl"></div>' +
+    '<label>2. ย้ายไปหมวด (เลือก หรือพิมพ์ชื่อหมวดใหม่)</label><input id="cto" list="catx"><datalist id="catx">' + cats.map(c => '<option value="' + esc(c) + '">').join('') + '</datalist>' +
+    '<p style="margin-top:10px"><button class="pri" style="width:100%" id="cgo">ย้าย 0 รายการ</button></p>');
+  const shown = () => DB.items.filter(i => ($('#cf').value === '*' || i.cat === $('#cf').value) && matches(i, $('#cqq').value));
+  const label = () => $('#cgo').textContent = 'ย้าย ' + picked.size + ' รายการ';
+  const draw = () => {
+    $('#cl').innerHTML = shown().map(i => '<label><input type="checkbox" value="' + esc(i.name) + '"' + (picked.has(i.name) ? ' checked' : '') + '><span>' + esc(i.name) + '<br><span class="sub">' + esc(i.cat || 'ยังไม่มีหมวด') + '</span></span></label>').join('') || '<p class="sub">ไม่พบวัสดุ</p>';
+  };
+  $('#cf').onchange = $('#cqq').oninput = () => { $('#call').checked = false; draw(); };
+  $('#cl').onchange = e => { e.target.checked ? picked.add(e.target.value) : picked.delete(e.target.value); label(); };
+  $('#call').onchange = e => { shown().forEach(i => e.target.checked ? picked.add(i.name) : picked.delete(i.name)); draw(); label(); };
+  $('#cgo').onclick = async () => {
+    const to = $('#cto').value.trim();
+    if (!picked.size) return toast('ยังไม่ได้เลือกวัสดุ');
+    if (!to) return toast('กรุณาระบุหมวดปลายทาง');
+    if (await call('setCat', {names: [...picked], cat: to})) { close_(); render(); toast('ย้ายหมวดแล้ว 🗂️'); }
+  };
+  draw();
+}
+
+/* ---------- ผู้ดูแลระบบ ---------- */
+function openOrg() {
+  const u = (DB.settings || {}).orgUrl || '';
+  if (/^https?:\/\//i.test(u)) return window.open(u, '_blank', 'noopener');
+  toast('ยังไม่ได้ตั้งลิงก์ ให้ผู้ดูแลระบบตั้งค่าก่อน'); adminLogin();
+}
+function adminLogin() {
+  modal('<h2>⚙️ ผู้ดูแลระบบ</h2><label>ชื่อผู้ใช้</label><input id="au" autocomplete="username" autocapitalize="off"><label>รหัสผ่าน</label><input id="ap" type="password" autocomplete="current-password"><p style="margin-top:12px"><button class="pri" style="width:100%" id="ago">เข้าสู่ระบบ</button></p>');
+  $('#ago').onclick = async () => {
+    const who = {user: $('#au').value.trim(), pass: $('#ap').value};
+    const res = await call('admin', Object.assign({op: 'login'}, who));
+    if (res) adminPanel(who, res);
+  };
+}
+function adminPanel(who, res) {
+  modal('<h2>⚙️ ตั้งค่าระบบ</h2>' + (res.temp ? '<p><span class="badge low">กำลังใช้รหัสชั่วคราว ควรเปลี่ยน</span></p>' : '') +
+    '<label>ลิงก์เว็บงานอำนวยการ</label><input id="aurl" type="url" placeholder="https://..." value="' + esc(res.orgUrl) + '">' +
+    '<label>อีเมลแจ้งเมื่อมีคำขอใหม่ (เว้นว่างถ้าไม่ต้องการ)</label><input id="amail" type="email" value="' + esc(res.notify || '') + '">' +
+    '<label>รหัสผ่านใหม่ (เว้นว่างถ้าไม่เปลี่ยน)</label><input id="an1" type="password" autocomplete="new-password"><label>ยืนยันรหัสผ่านใหม่</label><input id="an2" type="password" autocomplete="new-password">' +
+    '<p style="margin-top:12px"><button class="pri" style="width:100%" id="asave">💾 บันทึก</button></p>');
+  $('#asave').onclick = async () => {
+    const url = $('#aurl').value.trim(), n = $('#an1').value;
+    if (n !== $('#an2').value) return toast('รหัสใหม่ทั้งสองช่องไม่ตรงกัน');
+    const out = await call('admin', Object.assign({op: 'save', url: url, newPass: n, notify: val('amail')}, who));
+    if (out) { DB.settings = {orgUrl: out.orgUrl}; close_(); toast('บันทึกการตั้งค่าแล้ว ✅'); }
+  };
 }
 
 /* ---------- สแกน ---------- */
-let cam = null, lastHit = '', lastAt = 0;
-function stopCam() { if (cam) { const c = cam; cam = null; c.stop().then(() => c.clear()).catch(() => {}); } }
-function scan(done) {
-  stopCam();
-  modal('<h2>📷 สแกนบาร์โค้ด</h2><div id="reader"></div>' +
-    '<label class="check" style="display:block"><button class="pri" style="width:100%" id="shot">📸 ถ่ายรูปบาร์โค้ด</button></label><input type="file" id="file" accept="image/*" capture="environment" hidden>' +
-    '<label>หรือพิมพ์รหัส / ยิงด้วยเครื่องสแกน แล้วกด Enter</label><input id="manual" autocomplete="off">');
-  const hit = code => {
-    code = String(code).trim(); if (!code) return;
-    navigator.vibrate && navigator.vibrate(80);
-    close_(); done(code);
-  };
-  const live = code => {
-    if (code === lastHit && Date.now() - lastAt < 3000) return;
-    lastHit = code; lastAt = Date.now(); hit(code);
-  };
-  $('#manual').onkeydown = e => { if (e.key === 'Enter') hit(e.target.value); };
-  $('#shot').onclick = () => $('#file').click();
-  $('#file').onchange = async e => {
-    const f = e.target.files[0]; if (!f) return;
-    try {
-      if (window.BarcodeDetector) {
-        const r = await new BarcodeDetector().detect(await createImageBitmap(f));
-        if (r.length) return hit(r[0].rawValue);
-      }
-      stopCam();
-      hit(await new Html5Qrcode('filetemp').scanFile(f, false));
-    } catch (err) { toast('อ่านบาร์โค้ดไม่ได้ ลองถ่ายให้ชัดและใกล้ขึ้น'); }
-    e.target.value = '';
-  };
+let cam = null, camSeq = 0, lastHit = '', lastAt = 0;
+function stopCam() { camSeq++; if (cam) { const c = cam; cam = null; c.stop().then(() => c.clear()).catch(() => {}); } }
+const camBox = title => '<div class="cambox"><div id="reader"></div><div class="frame"></div><div class="bar"><button id="camx" aria-label="ปิดกล้อง">✕</button><span>' + title + '</span><button id="torch" aria-label="ไฟฉาย" hidden>⚡</button></div></div>';
+function startCam(onCode) {
   // กล้องสด: ใช้ได้เมื่อเปิดจากโฮสต์ภายนอก (Apps Script ปิดกั้นกล้องสด)
-  if (!inApps && window.Html5Qrcode && navigator.mediaDevices) {
-    const c = new Html5Qrcode('reader');
-    c.start({facingMode: 'environment'}, {fps: 10, qrbox: {width: 260, height: 140}}, live)
-      .then(() => { if ($('#reader')) cam = c; else c.stop(); })
-      .catch(() => toast('เปิดกล้องสดไม่ได้ ใช้ปุ่มถ่ายรูปแทน'));
-  }
+  const fail = () => { const b = $('.cambox'); if (b) b.insertAdjacentHTML('beforeend', '<div class="msg">เปิดกล้องสดไม่ได้ กด 📸 เพื่อถ่ายรูป หรือพิมพ์ค้นหา</div>'); };
+  if (inApps || !window.Html5Qrcode || !navigator.mediaDevices) return fail();
+  const seq = ++camSeq, c = new Html5Qrcode('reader', {experimentalFeatures: {useBarCodeDetectorIfSupported: true}, verbose: false});
+  c.start({facingMode: 'environment'}, {fps: 10}, code => {
+    // นับซ้ำได้ต่อเมื่อบาร์โค้ดเดิมพ้นจากกล้องไปแล้ว
+    const again = code === lastHit && Date.now() - lastAt < 1500;
+    if (!again && $('#modal').querySelector('.modal:not(.cammodal)')) return;
+    lastHit = code; lastAt = Date.now();
+    if (!again) onCode(code);
+  }).then(() => {
+    if (seq !== camSeq) return c.stop().then(() => c.clear()).catch(() => {});
+    cam = c;
+    try {
+      if (c.getRunningTrackCapabilities().torch) {
+        let on = false; const t = $('#torch'); t.hidden = false;
+        t.onclick = () => { on = !on; t.classList.toggle('on', on); c.applyVideoConstraints({advanced: [{torch: on}]}).catch(() => {}); };
+      }
+    } catch (e) {}
+  }).catch(() => { if (seq === camSeq) fail(); });
 }
+async function readPhoto(input, onCode) {
+  const f = input.files[0]; if (!f) return;
+  try {
+    let code = '';
+    if (window.BarcodeDetector) { const r = await new BarcodeDetector().detect(await createImageBitmap(f)); if (r.length) code = r[0].rawValue; }
+    if (!code) code = await new Html5Qrcode('filetemp').scanFile(f, false);
+    onCode(code);
+  } catch (err) { toast('อ่านบาร์โค้ดไม่ได้ ลองถ่ายให้ชัดและใกล้ขึ้น'); }
+  input.value = '';
+}
+const shotRow = hint => '<div class="row" style="margin-top:8px"><input class="grow" id="manual" type="search" autocomplete="off" placeholder="' + hint + '">' + (NOCAM ? '' : '<button class="sq pri" id="shot" aria-label="ถ่ายรูปบาร์โค้ด">📸</button>') + '</div><input type="file" id="file" accept="image/*" capture="environment" hidden>';
+const scanHead = title => NOCAM ? '<div class="row"><b class="grow">🔎 ' + title + '</b><button class="sq" id="camx" aria-label="ปิด">✕</button></div>' : camBox(title);
+
+// สแกนครั้งเดียว ใช้กับช่องบาร์โค้ดในฟอร์มแก้ไขวัสดุ
+function scan(done) {
+  closeScan(); lastHit = '';
+  modal(scanHead('บาร์โค้ด') + shotRow('พิมพ์รหัสแล้วกด Enter'));
+  $('#modal .modal').classList.add('cammodal');
+  const hit = code => { code = String(code).trim(); if (!code) return; navigator.vibrate && navigator.vibrate(80); close_(); done(code); };
+  $('#camx').onclick = close_;
+  $('#manual').onkeydown = e => { if (e.key === 'Enter') hit(e.target.value); };
+  if (NOCAM) return $('#manual').focus();
+  $('#shot').onclick = () => $('#file').click();
+  $('#file').onchange = e => readPhoto(e.target, hit);
+  startCam(hit);
+}
+
+// แถบสแกนบนหน้า: เปิด/ปิดได้ สแกนต่อเนื่อง และแสดงชื่อด้านล่าง
+let hits = [], missed = '';
+const scanning = () => !!$('#scanner').firstChild;
+function closeScan() { if (!scanning()) return; stopCam(); $('#scanner').innerHTML = ''; hits = []; missed = ''; }
+function toggleScan() {
+  if (scanning()) return closeScan();
+  stopCam(); lastHit = '';
+  const title = (NOCAM ? 'ค้นหาด้วยบาร์โค้ด' : 'สแกน') + 'เพื่อ' + (tab === 'count' ? 'นับสต๊อก' : tab === 'cart' ? (cart.type === 'in' ? 'รับเข้า' : 'เบิก') : NOCAM ? 'ดูวัสดุ' : 'ค้นหาวัสดุ');
+  $('#scanner').innerHTML = scanHead(title) + shotRow('🔍 ค้นหาชื่อ / รหัส / บาร์โค้ด') + '<div id="scanres"></div>';
+  $('#camx').onclick = closeScan;
+  if (!NOCAM) { $('#shot').onclick = () => $('#file').click(); $('#file').onchange = e => readPhoto(e.target, onScan); }
+  const q = $('#manual');
+  q.oninput = drawHits;
+  q.onkeydown = e => {
+    if (e.key !== 'Enter' || !q.value.trim()) return;
+    const list = DB.items.filter(i => matches(i, q.value));
+    const code = byCode(q.value.trim()) ? q.value.trim() : list.length === 1 ? list[0].code : q.value.trim();
+    q.value = ''; onScan(code);
+  };
+  if (!NOCAM) startCam(onScan);
+  drawHits(); scrollTo(0, 0);
+  if (NOCAM) q.focus();
+}
+function onScan(code) {
+  code = String(code).trim(); if (!code || !scanning()) return;
+  navigator.vibrate && navigator.vibrate(80);
+  const t = tool(code);
+  if (t) {
+    $('#manual').value = '';
+    if (tab === 'loan') return addLoan(t);
+    closeScan(); return t.holder ? returnForm(t) : toolDetail(t.code);
+  }
+  const i = byCode(code);
+  if (i) { $('#manual').value = ''; return pick(i); }
+  missed = code; drawHits();
+}
+function pick(i) {
+  if (!scanning()) return;
+  missed = '';
+  if (tab === 'count' && !tracked(i)) return toast(i.name + ' ตั้งค่าไม่นับสต๊อก');
+  hits = [i.name].concat(hits.filter(n => n !== i.name)).slice(0, 5);
+  if (tab === 'cart') addToCart(i, cart.type);
+  else if (tab === 'count') { addCount(i, store.get('plus1', true)); render(); }
+  drawHits();
+  $('#scanres').scrollTop = 0;
+}
+function hitCard(name) {
+  const i = item(name); if (!i) return '';
+  if (tab !== 'cart' && tab !== 'count') return card(i);
+  const l = tab === 'cart' ? cart.lines.find(x => x.name === name) : counts.lines[name];
+  const val = l ? (tab === 'cart' ? l.qty : l.counted) : '';
+  return '<div class="card"><div class="row">' + pic(i, 'sm') + '<div class="grow"><div class="name">' + esc(name) + '</div><div class="sub">' + esc(i.code) + ' · ' + esc(qtyText(i)) + '</div></div>' +
+    '<input style="width:90px" type="number" min="0" step="any" inputmode="decimal" data-h="' + esc(name) + '" value="' + val + '" placeholder="' + (tab === 'cart' ? 'จำนวน' : 'นับได้') + '"></div></div>';
+}
+function drawHits() {
+  if (!scanning()) return;
+  const q = $('#manual').value.trim(), box = $('#scanres');
+  if (q) {
+    const list = DB.items.filter(i => matches(i, q)).slice(0, 8);
+    box.innerHTML = list.map((i, k) => '<p style="margin-top:6px"><button style="width:100%;text-align:left" data-k="' + k + '">' + pic(i, 'sm') + esc(i.name) + ' <span class="sub">(' + esc(qtyText(i)) + ')</span></button></p>').join('') || '<div class="card">ไม่พบวัสดุ 🔎</div>';
+    box.onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; $('#manual').value = ''; pick(list[b.dataset.k]); };
+    return;
+  }
+  box.onclick = e => {
+    if (e.target.id !== 'bind') return;
+    unknown(missed, x => { close_(); pick(x); });
+  };
+  box.innerHTML = (missed ? '<div class="card">🤔 ยังไม่รู้จักรหัส <b>' + esc(missed) + '</b><p style="margin-top:6px"><button class="pri" id="bind">ผูกกับวัสดุ / เพิ่มใหม่</button></p></div>' : '') +
+    (hits.map(hitCard).join('') || (missed ? '' : '<p class="sub" style="margin-top:8px">' + (NOCAM ? 'พิมพ์เลขบาร์โค้ดแล้วกด Enter หรือใช้เครื่องยิง' : 'ส่องบาร์โค้ดในกรอบ ชื่อวัสดุจะขึ้นตรงนี้') + '</p>'));
+  box.querySelectorAll('[data-h]').forEach(x => x.oninput = () => {
+    const i = item(x.dataset.h);
+    if (tab === 'cart' && cart.type === 'out' && tracked(i) && i.stock <= 0) return toast(i.name + ' หมดสต๊อก');
+    if (tab === 'cart') { const l = cart.lines.find(y => y.name === i.name); if (l) l.qty = x.value; else if (x.value) cart.lines.push({name: i.name, qty: x.value, price: ''}); }
+    else if (x.value === '') delete counts.lines[i.name]; else { addCount(i); counts.lines[i.name].counted = x.value; }
+    if (tab === 'count') keepCounts();
+  });
+  box.querySelectorAll('[data-h]').forEach(x => x.onchange = () => ({cart: cartView, count: countView})[tab]());
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) closeScan(); });
 function byCode(code) { return DB.items.find(i => i.code.toLowerCase() === code.toLowerCase()); }
 function unknown(code, then) {
   modal('<h2>🤔 ยังไม่รู้จักรหัส ' + esc(code) + '</h2><p>เลือกวัสดุเพื่อผูกบาร์โค้ดนี้ หรือเพิ่มวัสดุใหม่</p><input id="uq" type="search" placeholder="🔍 ค้นหาวัสดุ"><div id="ul"></div><p style="margin-top:8px"><button class="pri" id="un">🌱 เพิ่มวัสดุใหม่</button></p>');
@@ -355,7 +538,6 @@ function unknown(code, then) {
   $('#uq').oninput = draw; draw();
   $('#un').onclick = () => editItem(null, code);
 }
-function found(code) { const i = byCode(code); if (i) detail(i); else unknown(code, detail); }
 
 /* ---------- ตะกร้ารับ/เบิก ---------- */
 function addToCart(i, type) {
@@ -364,7 +546,7 @@ function addToCart(i, type) {
     cart.lines = [];
   }
   cart.type = type;
-  if (type === 'out' && i.stock <= 0) return toast(i.name + ' หมดสต๊อก');
+  if (type === 'out' && tracked(i) && i.stock <= 0) return toast(i.name + ' หมดสต๊อก');
   const l = cart.lines.find(x => x.name === i.name);
   if (l) l.qty = Number(l.qty) + 1; else cart.lines.push({name: i.name, qty: 1, price: ''});
   toast('ใส่ตะกร้าแล้ว: ' + i.name);
@@ -374,22 +556,22 @@ function cartView() {
   const isIn = cart.type === 'in', m = cart.meta || (cart.meta = {date: today(), party: '', doc: '', note: ''});
   const f = (k, label, type, extra) => '<label>' + label + '</label><input data-m="' + k + '" type="' + (type || 'text') + '" value="' + esc(m[k]) + '" ' + (extra || '') + '>';
   $('#view').innerHTML = '<div class="row"><button class="grow ' + (!isIn ? 'out' : '') + '" id="tout">➖ เบิก / ตัดสต๊อก</button><button class="grow ' + (isIn ? 'in' : '') + '" id="tin">➕ รับเข้า</button></div>' +
-    '<div class="row" style="margin-top:10px"><input class="grow" id="cq" type="search" placeholder="🔍 พิมพ์ชื่อวัสดุเพื่อเพิ่ม"><button class="sq pri" id="cs" aria-label="สแกน">📷</button></div><div id="sug"></div>' +
+    '<div class="row" style="margin-top:10px"><input class="grow" id="cq" type="search" placeholder="🔍 พิมพ์ชื่อวัสดุเพื่อเพิ่ม"><button class="sq pri" id="cs" aria-label="สแกน">' + SCAN_ICON + '</button></div><div id="sug"></div>' +
     (isIn ? '<p style="margin-top:10px"><button class="pri" style="width:100%" id="bill">🧾 สแกนใบส่งของ (เติมสต๊อก)</button></p>' : '') +
-    '<div class="card" style="margin-top:10px">' + (cart.lines.map((l, k) => { const i = item(l.name) || {unit: '', stock: 0};
-      return '<div style="border-bottom:1px dashed var(--line);padding:8px 0"><div class="row">' + pic(item(l.name), 'sm') + '<span class="grow name">' + esc(l.name) + '</span><button class="sq" data-del="' + k + '" aria-label="ลบ">✕</button></div><div class="row"><input style="width:110px" type="number" min="0" step="any" inputmode="decimal" data-q="' + k + '" value="' + l.qty + '" aria-label="จำนวน"><span class="grow sub">' + esc(i.unit) + ' (มี ' + i.stock + ')</span>' +
-        (isIn ? '<input style="width:120px" type="number" min="0" step="any" placeholder="ราคา/หน่วย" data-p="' + k + '" value="' + l.price + '">' : '') + '</div></div>'; }).join('') || '<p class="sub">ยังไม่มีรายการ ค้นหาหรือสแกนเพื่อเพิ่ม 🧺</p>') + '</div>' +
+    '<table class="xl"><tr><th style="width:26px">#</th><th>รายการ</th><th style="width:62px">' + (isIn ? 'รับ' : 'เบิก') + '</th><th style="width:44px">หน่วย</th>' + (isIn ? '<th style="width:66px">ราคา</th>' : '<th style="width:40px">มี</th>') + '<th style="width:34px"></th></tr>' +
+    (cart.lines.map((l, k) => { const i = item(l.name) || {unit: '', stock: 0};
+      return '<tr><td>' + (k + 1) + '</td><td>' + esc(l.name) + '</td><td><input type="number" min="0" step="any" inputmode="decimal" data-q="' + k + '" value="' + l.qty + '" aria-label="จำนวน"></td><td>' + esc(i.unit) + '</td><td>' + (isIn ? '<input type="number" min="0" step="any" data-p="' + k + '" value="' + l.price + '" aria-label="ราคา/หน่วย">' : (i.track === false ? '-' : i.stock)) + '</td><td><button data-del="' + k + '" aria-label="ลบ">✕</button></td></tr>'; }).join('') || '<tr><td colspan="6" class="sub">ยังไม่มีรายการ ค้นหาหรือสแกนเพื่อเพิ่ม</td></tr>') + '</table>' +
     '<div class="card" style="margin-top:10px">' + f('date', 'วันที่', 'date') +
     (isIn ? f('party', 'ร้านค้า / รับจาก') + f('doc', 'เลขที่บิล / เอกสาร') + f('note', 'หมายเหตุ')
-          : f('party', 'ผู้เบิก', 'text', 'list="staff"') + f('note', 'ใช้งาน / สถานที่') + f('doc', 'เลขที่ใบเบิก')) + staffList() +
+          : f('party', 'ผู้เบิก', 'text', 'list="staff"') + f('note', 'ใช้งาน / สถานที่') + '<p class="sub">เลขที่ใบเบิก: ออกอัตโนมัติ</p>') + staffList() +
     '<p style="margin-top:12px"><button class="pri" style="width:100%" id="save"' + (cart.lines.length ? '' : ' disabled') + '>💾 บันทึก' + (isIn ? 'รับเข้า' : 'การเบิก') + '</button></p></div>';
-  const swap = t => { if (t !== cart.type) { cart = {type: t, lines: [], reqId: uid()}; render(); } };
+  const swap = t => { if (t !== cart.type) { closeScan(); cart = {type: t, lines: [], reqId: uid()}; render(); } };
   if (isIn) $('#bill').onclick = billScan;
   $('#tin').onclick = () => swap('in'); $('#tout').onclick = () => swap('out');
-  $('#cs').onclick = () => scan(c => { const i = byCode(c); if (i) addToCart(i, cart.type); else unknown(c, x => { close_(); addToCart(x, cart.type); }); });
+  $('#cs').onclick = toggleScan;
   $('#cq').oninput = e => {
     const list = e.target.value ? DB.items.filter(i => matches(i, e.target.value)).slice(0, 6) : [];
-    $('#sug').innerHTML = list.map((i, k) => '<p style="margin-top:6px"><button style="width:100%;text-align:left" data-k="' + k + '">' + pic(i, 'sm') + esc(i.name) + ' <span class="sub">(' + i.stock + ' ' + esc(i.unit) + ')</span></button></p>').join('');
+    $('#sug').innerHTML = list.map((i, k) => '<p style="margin-top:6px"><button style="width:100%;text-align:left" data-k="' + k + '">' + pic(i, 'sm') + esc(i.name) + ' <span class="sub">(' + esc(qtyText(i)) + ')</span></button></p>').join('');
     $('#sug').onclick = ev => { const b = ev.target.closest('button'); if (b) addToCart(list[b.dataset.k], cart.type); };
   };
   $('#view').querySelectorAll('[data-q]').forEach(x => x.oninput = () => cart.lines[x.dataset.q].qty = x.value);
@@ -399,6 +581,7 @@ function cartView() {
   $('#save').onclick = async () => {
     const sent = Object.assign({type: cart.type, lines: cart.lines, reqId: cart.reqId}, m);
     if (await call('tx', sent)) {
+      if (sent.type === 'out') sent.doc = DB.doc;
       cart = {type: cart.type, lines: [], reqId: uid()};
       toast('บันทึกเรียบร้อย 🎉'); render();
       if (sent.type === 'out') modal('<h2>เบิกสำเร็จ 🎉</h2><button class="pri" style="width:100%" id="slip">🖨️ พิมพ์ใบเบิกวัสดุ</button>');
@@ -414,29 +597,16 @@ function addCount(i, plus) {
   if (plus) l.counted = Number(l.counted || 0) + 1;
   keepCounts();
 }
-function countScan() {
-  scan(code => {
-    const then = i => {
-      if (store.get('plus1', true)) { addCount(i, true); render(); toast(i.name + ' = ' + counts.lines[i.name].counted); countScan(); return; }
-      addCount(i);
-      modal('<h2>' + esc(i.name) + '</h2><label>จำนวนที่นับได้ (' + esc(i.unit) + ')</label><input id="cv" type="number" min="0" step="any" inputmode="decimal" value="' + counts.lines[i.name].counted + '"><p style="margin-top:12px"><button class="pri" style="width:100%" id="cok">บันทึก แล้วสแกนต่อ</button></p>');
-      $('#cv').focus();
-      $('#cok').onclick = () => { counts.lines[i.name].counted = $('#cv').value; keepCounts(); close_(); render(); countScan(); };
-    };
-    const i = byCode(code);
-    if (i) then(i); else unknown(code, x => { close_(); then(x); });
-  });
-}
 function countView() {
   const done = Object.values(counts.lines).filter(l => l.counted !== '').length;
-  $('#view').innerHTML = '<div class="card"><h2 style="margin-top:0">📋 นับแล้ว <span id="done">' + done + '</span> / ' + DB.items.length + ' รายการ</h2>' +
-    '<button class="pri" style="width:100%" id="cs">📷 สแกนเพื่อนับ</button><label class="check"><input type="checkbox" id="p1"' + (store.get('plus1', true) ? ' checked' : '') + '>สแกน 1 ครั้ง นับ +1 (ไม่ติ๊ก = กรอกจำนวนเอง)</label>' +
+  $('#view').innerHTML = '<div class="card"><h2 style="margin-top:0">📋 นับแล้ว <span id="done">' + done + '</span> / ' + DB.items.filter(tracked).length + ' รายการ</h2>' +
+    '<button class="pri" style="width:100%" id="cs">' + SCAN_ICON + (NOCAM ? ' ค้นหาบาร์โค้ดเพื่อนับ' : ' สแกนเพื่อนับ') + '</button><label class="check"><input type="checkbox" id="p1"' + (store.get('plus1', true) ? ' checked' : '') + '>สแกน 1 ครั้ง นับ +1 (ไม่ติ๊ก = กรอกจำนวนเอง)</label>' +
     '<input id="q" type="search" placeholder="🔍 ค้นหาวัสดุ" value="' + esc(query) + '"></div><div class="grid" id="list" style="margin-top:10px"></div>' +
     '<div class="card" style="margin-top:12px"><label>ผู้นับ</label><input id="who" list="staff" value="' + esc(counts.who || '') + '">' + staffList() +
     '<label class="check"><input type="checkbox" id="adj">ปรับยอดในระบบให้ตรงกับที่นับ</label><div class="row wrap"><button class="pri grow" id="send">✅ ยืนยันผลการนับ</button><button id="prt">🖨️ ใบตรวจนับ</button><button id="clr">ล้าง</button></div></div>';
   const diffBadge = l => { if (!l || l.counted === '') return ''; const d = Math.round((l.counted - l.system) * 1000) / 1000; return '<span class="badge ' + (d ? 'none">ต่าง ' + (d > 0 ? '+' : '') + d : 'ok">ตรง ✓') + '</span>'; };
   const draw = () => {
-    const list = DB.items.filter(i => matches(i, query)).sort((a, b) => (b.name in counts.lines) - (a.name in counts.lines));
+    const list = DB.items.filter(i => tracked(i) && matches(i, query)).sort((a, b) => (b.name in counts.lines) - (a.name in counts.lines));
     $('#list').innerHTML = list.map(i => { const l = counts.lines[i.name];
       return '<div class="card" data-n="' + esc(i.name) + '"><div class="row">' + pic(i, 'sm') + '<span class="name grow">' + esc(i.name) + '</span></div><div class="row"><span class="grow sub">ในระบบ ' + (l ? l.system : i.stock) + ' ' + esc(i.unit) + ' <span class="df">' + diffBadge(l) + '</span></span><input style="width:100px" type="number" min="0" step="any" inputmode="decimal" placeholder="นับได้" value="' + (l ? l.counted : '') + '"></div></div>'; }).join('');
   };
@@ -447,13 +617,13 @@ function countView() {
     $('#done').textContent = Object.values(counts.lines).filter(l => l.counted !== '').length;
   };
   $('#q').oninput = e => { query = e.target.value; draw(); };
-  $('#cs').onclick = countScan;
+  $('#cs').onclick = toggleScan;
   $('#p1').onchange = e => store.set('plus1', e.target.checked);
   $('#who').oninput = e => { counts.who = e.target.value; keepCounts(); };
   $('#prt').onclick = () => { rep.kind = 'count'; go('report'); };
   $('#clr').onclick = () => { if (confirm('ล้างผลการนับทั้งหมด?')) { counts = {lines: {}, reqId: uid()}; keepCounts(); render(); } };
   $('#send').onclick = async () => {
-    const lines = Object.entries(counts.lines).filter(([n, l]) => l.counted !== '' && item(n)).map(([name, l]) => ({name, counted: l.counted, system: l.system}));
+    const lines = Object.entries(counts.lines).filter(([n, l]) => l.counted !== '' && item(n) && tracked(item(n))).map(([name, l]) => ({name, counted: l.counted, system: l.system}));
     const adjust = $('#adj').checked;
     if (!lines.length) return toast('ยังไม่ได้นับรายการใด');
     if (!confirm('ยืนยันผลการนับ ' + lines.length + ' รายการ' + (adjust ? ' และปรับยอดในระบบ' : ''))) return;
@@ -467,7 +637,7 @@ function countView() {
 }
 
 /* ---------- รายงาน ---------- */
-const rep = {kind: 'stock', from: today().slice(0, 8) + '01', to: today(), cat: '', one: '', thai: false};
+const rep = {no: '', sig: '', kind: 'stock', from: today().slice(0, 8) + '01', to: today(), cat: '', one: '', thai: false};
 const MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
 function thDate(iso) { if (!iso) return '-'; const [y, m, d] = iso.split('-').map(Number); return d + ' ' + MONTHS[m - 1] + ' ' + (y + 543); }
 const money = n => n ? n.toLocaleString('th-TH', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '-';
@@ -482,7 +652,7 @@ const REPORTS = {
   stock: ['รายงานวัสดุคงเหลือ', () => {
     const list = DB.items.filter(i => !rep.cat || i.cat === rep.cat);
     return head('รายงานวัสดุคงเหลือ', 'ข้อมูล ณ วันที่ ' + thDate(today()) + (rep.cat ? ' ประเภท' + esc(rep.cat) : '')) +
-      table(ths(['ที่','รายการ','ประเภท','คงเหลือ','หน่วยนับ','หมายเหตุ']), list.map((i, k) => tr([[k + 1, 'c'], esc(i.name), esc(i.cat), [i.stock, 'r'], [esc(i.unit), 'c'], status(i)[0] === 'ok' ? '' : status(i)[1]])).join('')) +
+      table(ths(['ที่','รายการ','ประเภท','คงเหลือ','หน่วยนับ','หมายเหตุ']), list.map((i, k) => tr([[k + 1, 'c'], esc(i.name), esc(i.cat), [tracked(i) ? i.stock : '-', 'r'], [esc(i.unit), 'c'], status(i)[0] === 'ok' ? '' : status(i)[1]])).join('')) +
       '<p style="margin-top:8pt">รวมทั้งสิ้น ' + list.length + ' รายการ</p>' + sign(['ผู้จัดทำรายงาน', 'หัวหน้าแผนกงานอาคารสถานที่ฯ']); }],
   move: ['รายงานการรับ-จ่ายวัสดุ', () => {
     const list = DB.moves.filter(m => m.date >= rep.from && m.date <= rep.to && (!rep.cat || (item(m.name) || {}).cat === rep.cat)).sort((a, b) => a.date.localeCompare(b.date));
@@ -500,7 +670,7 @@ const REPORTS = {
       table('<tr><th rowspan="2">วัน-เดือน-ปี</th><th rowspan="2">รับจาก/จ่ายให้</th><th rowspan="2">เลขที่เอกสาร</th><th rowspan="2">ราคา/หน่วย</th><th colspan="2">รับ</th><th colspan="2">จ่าย</th><th rowspan="2">คงเหลือ</th><th rowspan="2">หมายเหตุ</th></tr>' + ths(['จำนวน','ราคา','จำนวน','ราคา']), rows) + sign(['เจ้าหน้าที่ผู้ควบคุมวัสดุ']); }],
   count: ['ใบตรวจนับวัสดุ', () => {
     const src = Object.keys(counts.lines).length ? counts : (rep.lastCount || counts);
-    const list = DB.items.filter(i => !rep.cat || i.cat === rep.cat);
+    const list = DB.items.filter(i => tracked(i) && (!rep.cat || i.cat === rep.cat));
     return head('ใบตรวจนับวัสดุคงเหลือ', 'วันที่ ' + thDate(today())) +
       table(ths(['ที่','รายการ','หน่วย','ยอดในบัญชี','ยอดนับได้','ผลต่าง','หมายเหตุ']), list.map((i, k) => { const l = src.lines[i.name], has = l && l.counted !== '';
         return tr([[k + 1, 'c'], esc(i.name), [esc(i.unit), 'c'], [l ? l.system : i.stock, 'r'], [has ? l.counted : '', 'r'], [has ? Math.round((l.counted - l.system) * 1000) / 1000 : '', 'r'], '']); }).join('')) +
@@ -511,7 +681,28 @@ const REPORTS = {
     for (let k = s.lines.length; k < 10; k++) rows += tr([[k + 1, 'c'], '&nbsp;', '', '', '']);
     return head('ใบเบิกวัสดุ') + '<p style="text-align:right;margin-top:8pt">เลขที่ ' + esc(s.doc || '................') + '<br>วันที่ ' + thDate(s.date) + '</p><p style="text-indent:2.5cm">ข้าพเจ้า ' + esc(s.party || '..............................................') + ' ขอเบิกวัสดุเพื่อใช้ในงาน ' + esc(s.note || '..............................................') + ' ดังรายการต่อไปนี้</p>' +
       table('<tr><th style="width:8%">ที่</th><th style="width:48%">รายการ</th><th style="width:12%">จำนวน</th><th style="width:12%">หน่วยนับ</th><th>หมายเหตุ</th></tr>', rows) + sign(['ผู้เบิก', 'ผู้จ่ายวัสดุ', 'ผู้รับวัสดุ', 'ผู้อนุมัติ']); }],
-  label: ['ป้ายบาร์โค้ด', () => '<div class="labels">' + DB.items.filter(i => i.code && (rep.one ? i.name === rep.one : (!rep.cat || i.cat === rep.cat))).map(i => '<div><svg class="bc" data-c="' + esc(i.code) + '"></svg><br>' + esc(i.name) + '</div>').join('') + '</div>']
+  issue: ['รายงานการเบิกวัสดุ (ผู้เบิก)', () => {
+    const list = DB.moves.filter(m => m.t === 'out' && m.date >= rep.from && m.date <= rep.to).sort((a, b) => a.date.localeCompare(b.date));
+    return head('รายงานการเบิกวัสดุ', 'ตั้งแต่วันที่ ' + thDate(rep.from) + ' ถึงวันที่ ' + thDate(rep.to)) +
+      table(ths(['เลขที่','วันที่','รายการ','จำนวน','หน่วย','ผู้เบิก','ใช้ในงาน / สถานที่']), list.map(m => tr([esc(m.doc), shortDate(m.date), esc(m.name), [m.qty, 'r'], esc((item(m.name) || {}).unit), esc(m.party), esc(m.note)])).join('')) + sign(['ผู้จัดทำรายงาน', 'หัวหน้าแผนกงานอาคารสถานที่ฯ']); }],
+  loans: ['รายงานการยืม-คืนเครื่องมือ (ผู้ยืม)', () => {
+    const list = (DB.loans || []).filter(l => l.type === 'ยืม' && l.date >= rep.from && l.date <= rep.to);
+    return head('รายงานการยืม-คืนเครื่องมือ', 'ตั้งแต่วันที่ ' + thDate(rep.from) + ' ถึงวันที่ ' + thDate(rep.to)) +
+      table(ths(['เลขที่','วันยืม','เครื่องมือ','ผู้ยืม','ใช้ในงาน','กำหนดคืน','วันที่คืน','สภาพ']), list.map(l => tr([esc(l.no), shortDate(l.date), esc(l.name) + ' (' + esc(l.code) + ')', esc(l.who), esc(l.job), shortDate(l.due), l.back ? shortDate(l.back) : 'ยังไม่คืน', esc(l.cond)])).join('')) + sign(['ผู้จัดทำรายงาน', 'หัวหน้าแผนกงานอาคารสถานที่ฯ']); }],
+  loanslip: ['ใบยืมเครื่องมือ', () => {
+    const list = (DB.loans || []).filter(l => l.no === rep.no && l.type === 'ยืม'), f = list[0];
+    if (!f) return '<p class="c">เลือกเลขที่ใบยืม</p>';
+    return head('ใบยืมเครื่องมือช่าง') + '<p style="text-align:right">เลขที่ ' + esc(f.no) + '<br>วันที่ ' + thDate(f.date) + '</p><p style="text-indent:2.5cm">ข้าพเจ้า ' + esc(f.who) + ' ขอยืมเครื่องมือเพื่อใช้ในงาน ' + esc(f.job) + ' กำหนดส่งคืนวันที่ ' + thDate(f.due) + ' ดังรายการต่อไปนี้</p>' +
+      table(ths(['ที่','รายการ','รหัส','วันที่คืน','สภาพตอนคืน']), list.map((l, k) => tr([[k + 1, 'c'], esc(l.name), esc(l.code), l.back ? shortDate(l.back) : '', esc(l.cond)])).join('')) +
+      '<div class="signs"><div>ลงชื่อ ' + (rep.sig ? '<img class="sigimg" src="' + esc(rep.sig) + '" alt="ลายเซ็นผู้ยืม">' : '..........................................') + '<br>(' + esc(f.who) + ')<br>ผู้ยืม</div><div>ลงชื่อ ..........................................<br>(' + esc(f.staff || '..........................................') + ')<br>ผู้จ่ายเครื่องมือ</div></div>'; }],
+  purchase: ['ใบขอซื้อวัสดุ', () => {
+    const q = (DB.requests || []).find(x => x.no === rep.no);
+    if (!q) return '<p class="c">เลือกคำขอ</p>';
+    const short = q.lines.filter(l => l.k !== 't' && l.qty > l.done && !(l.k === 'm' && item(l.name) && (!tracked(item(l.name)) || item(l.name).stock >= l.qty - l.done)))
+      .map(l => ({name: l.name, unit: l.unit, qty: l.qty - l.done - (l.k === 'm' && item(l.name) ? item(l.name).stock : 0)}));
+    return head('บันทึกขอซื้อวัสดุ') + '<p style="text-align:right">เลขที่ ' + esc(q.buyNo || '................') + '<br>วันที่ ' + thDate(today()) + '</p><p style="text-indent:2.5cm">ด้วย ' + esc(q.who) + ' มีความจำเป็นต้องใช้วัสดุในงาน ' + esc(q.job) + ' (อ้างถึงคำขอเลขที่ ' + esc(q.no) + ') แต่วัสดุในคลังไม่เพียงพอ จึงขออนุมัติจัดซื้อดังรายการต่อไปนี้</p>' +
+      table(ths(['ที่','รายการ','จำนวน','หน่วยนับ','ราคาต่อหน่วย','จำนวนเงิน']), short.map((l, k) => tr([[k + 1, 'c'], esc(l.name), [l.qty, 'r'], [esc(l.unit), 'c'], '', ''])).join('')) + sign(['เจ้าหน้าที่ดูแลสต๊อก', 'หัวหน้าแผนก', 'หัวหน้างาน']); }],
+  label: ['ป้ายบาร์โค้ด', () => '<div class="labels">' + DB.items.concat(toolsAll().map(t => ({name: t.name, code: t.code, cat: t.cat}))).filter(i => i.code && (rep.one ? i.name === rep.one || i.code === rep.one : (!rep.cat || i.cat === rep.cat))).map(i => '<div><svg class="bc" data-c="' + esc(i.code) + '"></svg><br>' + esc(i.name) + '</div>').join('') + '</div>']
 };
 const thaiNum = el => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (!n.parentNode.closest('svg')) n.nodeValue = n.nodeValue.replace(/\d/g, d => '๐๑๒๓๔๕๖๗๘๙'[d]); };
 
@@ -519,17 +710,19 @@ function reportView() {
   const k = rep.kind, cats = [...new Set(DB.items.map(i => i.cat).filter(Boolean))];
   const opt = (v, t, cur) => '<option value="' + esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + esc(t) + '</option>';
   $('#view').innerHTML = '<div class="card noprint"><label>เลือกเอกสาร</label><select data-r="kind">' + Object.entries(REPORTS).map(([v, r]) => opt(v, r[0], k)).join('') + '</select>' +
-    (k === 'move' ? '<div class="row"><div class="grow"><label>ตั้งแต่</label><input type="date" data-r="from" value="' + rep.from + '"></div><div class="grow"><label>ถึง</label><input type="date" data-r="to" value="' + rep.to + '"></div></div>' : '') +
+    (['move','issue','loans'].includes(k) ? '<div class="row"><div class="grow"><label>ตั้งแต่</label><input type="date" data-r="from" value="' + rep.from + '"></div><div class="grow"><label>ถึง</label><input type="date" data-r="to" value="' + rep.to + '"></div></div>' : '') +
     (['stock','move','count','label'].includes(k) ? '<label>ประเภทวัสดุ</label><select data-r="cat">' + opt('', 'ทุกประเภท', rep.cat) + cats.map(c => opt(c, c, rep.cat)).join('') + '</select>' : '') +
     (['card','label'].includes(k) ? '<label>วัสดุ</label><select data-r="one">' + (k === 'label' ? opt('', 'ทุกรายการ', rep.one) : '') + DB.items.map(i => opt(i.name, i.name, rep.one)).join('') + '</select>' : '') +
+    (k === 'loanslip' || k === 'purchase' ? '<label>เลขที่</label><select data-r="no">' + opt('', 'เลือก...', rep.no) + (k === 'loanslip' ? [...new Set((DB.loans || []).filter(l => l.type === 'ยืม').map(l => l.no))].reverse() : (DB.requests || []).map(q => q.no).reverse()).map(n => opt(n, n, rep.no)).join('') + '</select>' : '') +
     '<label class="check"><input type="checkbox" data-r="thai"' + (rep.thai ? ' checked' : '') + '>ใช้เลขไทย</label><button class="pri" style="width:100%" id="print">🖨️ พิมพ์ / บันทึกเป็น PDF</button></div>' +
-    '<div id="paperwrap"><div id="paper" class="' + (k === 'move' || k === 'card' ? 'wide' : '') + '">' + REPORTS[k][1]() + '</div></div>' +
-    '<style>@page{size:A4 ' + (k === 'move' || k === 'card' ? 'landscape' : 'portrait') + ';margin:15mm 12mm 15mm 18mm}</style>';
+    '<div id="paperwrap"><div id="paper" class="' + (['move','card','issue','loans'].includes(k) ? 'wide' : '') + '">' + REPORTS[k][1]() + '</div></div>' +
+    '<style>@page{size:A4 ' + (['move','card','issue','loans'].includes(k) ? 'landscape' : 'portrait') + ';margin:15mm 12mm 15mm 18mm}</style>';
   document.querySelectorAll('svg.bc').forEach(s => { try { JsBarcode(s, s.dataset.c, {format: 'CODE128', height: 40, width: 1.6, fontSize: 14, margin: 2}); } catch (e) { s.outerHTML = esc(s.dataset.c); } });
   if (rep.thai && k !== 'label') thaiNum($('#paper'));
   const paper = $('#paper'); // ย่อตัวอย่างให้พอดีจอ
   paper.style.zoom = Math.min(1, $('#paperwrap').clientWidth / paper.offsetWidth);
-  $('#view').querySelectorAll('[data-r]').forEach(x => x.onchange = () => { rep[x.dataset.r] = x.type === 'checkbox' ? x.checked : x.value; render(); });
+  $('#view').querySelectorAll('[data-r]').forEach(x => x.onchange = () => { rep[x.dataset.r] = x.type === 'checkbox' ? x.checked : x.value; if (x.dataset.r === 'no') rep.sig = ''; render(); });
+  if (k === 'loanslip' && rep.no && !rep.sig) call('sig', {no: rep.no}).then(d => { if (d && d.img && tab === 'report') { rep.sig = d.img; render(); } });
   $('#print').onclick = async () => { if (document.fonts) await document.fonts.ready; window.print(); };
 }
 
@@ -545,7 +738,7 @@ function shrink(file, size, q) {
   });
 }
 function photo(i) {
-  modal('<h2>🖼️ รูปวัสดุ</h2><p class="name">' + esc(i.name) + '</p><div style="text-align:center;margin:10px 0">' + pic(i, 'big') + '</div>' +
+  modal('<h2>🖼️ รูปภาพ</h2><p class="name">' + esc(i.label || i.name) + '</p><div style="text-align:center;margin:10px 0">' + pic(i, 'big') + '</div>' +
     '<button class="pri" style="width:100%" id="pcam">📸 ถ่ายรูปใหม่</button><p style="margin-top:8px"><button style="width:100%" id="pfile">🗂️ เลือกจากคลังภาพ</button></p>' +
     (i.img ? '<p style="margin-top:8px"><button class="out" style="width:100%" id="pdel">🗑️ ลบรูป</button></p>' : '') +
     '<input type="file" accept="image/*" capture="environment" id="f1" hidden><input type="file" accept="image/*" id="f2" hidden>');
@@ -619,9 +812,351 @@ function review(src, res) {
   };
 }
 
+/* =====================================================================
+   v2: เมนูใหม่ หน้าแรกสถิติ เครื่องมือยืมคืน คำขอ และหน้าสาธารณะ
+   ===================================================================== */
+const MON = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const TOOL_CATS = ['เครื่องมือไฟฟ้า', 'เครื่องมือช่างทั่วไป', 'เครื่องตัดหญ้าและเกษตร', 'บันไดและนั่งร้าน'];
+const ST = {'ว่าง': 'ok', 'ถูกยืม': 'busy', 'รอตรวจรับ': 'low', 'รอซ่อม': 'none', 'เลิกใช้': 'na'};
+const badge = (t, c) => '<span class="badge ' + c + '">' + esc(t) + '</span>';
+const stBadge = s => badge(s, ST[s] || 'na');
+const shortDate = d => { if (!d) return '-'; const [y, m, x] = d.split('-').map(Number); return x + '/' + m + '/' + String(y + 543).slice(-2); };
+const overdue = t => t.status === 'ถูกยืม' && t.due && t.due < today();
+const addDays = n => { const d = new Date(today() + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+const daysBetween = (a, b) => Math.max(0, Math.round((new Date(b) - new Date(a)) / 864e5));
+const toolsAll = () => DB.tools || [];
+const tool = c => toolsAll().find(t => t.code.toLowerCase() === String(c).toLowerCase());
+const openReqs = () => (DB.requests || []).filter(q => q.status !== 'เสร็จสิ้น' && q.status !== 'ยกเลิก');
+const toolPic = (t, cls) => '<span class="thumb ' + (cls || '') + '">' + (PHOTOS[t.code] ? '<img src="' + esc(PHOTOS[t.code]) + '" alt="' + esc(t.name) + '">' : '🛠️') + '</span>';
+const val = id => $('#' + id).value.trim();
+const myName = () => store.get('me', '');
+
+/* ---------- เมนู ---------- */
+const NAV = [['home', '🏠', 'หน้าแรก', ''], ['items', '🧰', 'วัสดุ', ''], ['do', '➕', 'ทำรายการ', 'fab'], ['tools', '🛠️', 'เครื่องมือ', ''], ['menu', '☰', 'เมนู', 'm-only'],
+  ['cart', '🛒', 'เบิก / รับเข้า', 'd-only'], ['count', '📋', 'นับสต๊อก', 'd-only'], ['requests', '📨', 'คำขอเบิก/ยืม', 'd-only'], ['report', '🖨️', 'รายงาน', 'd-only']];
+function go(t) { if (t !== tab) closeScan(); tab = t; render(); scrollTo(0, 0); }
+function render() {
+  if (pubMode) return renderPublic();
+  document.body.classList.remove('pub');
+  const n = openReqs().length, dot = k => n && (k === 'menu' || k === 'requests') ? '<em class="dot">' + n + '</em>' : '';
+  $('#nav').innerHTML = '<div class="brand">' + $('header .logo').innerHTML + '</div>' +
+    NAV.map(x => '<button class="' + x[3] + (tab === x[0] ? ' on' : '') + '" onclick="go(\'' + x[0] + '\')"><span>' + x[1] + '</span>' + (ICONS[x[0]] || ICONS.home) + x[2] + dot(x[0]) + '</button>').join('') +
+    '<button class="adm" onclick="openOrg()">' + ICONS.org + 'ไปหน้าเว็บงานอำนวยการ</button><button class="adm" onclick="adminLogin()">' + ICONS.gear + 'ผู้ดูแลระบบ</button><small class="ver">v' + APP_VERSION + '</small>';
+  ({home, items: itemsView, cart: cartView, count: countView, report: reportView, do: doView, tools: toolsView, menu: menuView, requests: requestsView, loan: loanView, ask: askView})[tab]();
+  drawHits();
+}
+const bigBtn = (cls, icon, label, js, sub) => '<button class="big ' + cls + '" onclick="' + js + '"><i>' + icon + '</i><b>' + label + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</button>';
+function doView() {
+  $('#view').innerHTML = '<h2>📦 วัสดุ · เบิกใช้ ไม่ต้องคืน</h2><div class="two">' + bigBtn('mat', '➖', 'เบิกวัสดุ', "startTx('out')") + bigBtn('mat', '➕', 'รับเข้าวัสดุ', "startTx('in')") + '</div>' +
+    '<h2>🛠️ เครื่องมือช่าง · ยืมแล้วต้องคืน</h2><div class="two">' + bigBtn('tl', '📤', 'ยืมเครื่องมือ', "go('loan')") + bigBtn('tl', '📥', 'คืนเครื่องมือ', "toolFilter='ถูกยืม';go('tools')") + '</div>' +
+    '<h2>อื่นๆ</h2><div class="two">' + bigBtn('', '📝', 'ใบคำขอตามงาน', "go('ask')") + bigBtn('', SCAN_ICON, NOCAM ? 'ค้นหาบาร์โค้ด' : 'สแกนบาร์โค้ด', 'toggleScan()') + bigBtn('', '🧾', 'สแกนใบส่งของ', 'startBill()') + bigBtn('', '📋', 'นับสต๊อก', "go('count')") + '</div>';
+}
+function startTx(t) { if (cart.type !== t) cart = {type: t, lines: [], reqId: uid()}; go('cart'); }
+function menuView() {
+  const n = openReqs().length;
+  $('#view').innerHTML = '<div class="two">' + bigBtn('', '📨', 'คำขอเบิก/ยืม', "go('requests')", n ? n + ' รายการรอดำเนินการ' : '') + bigBtn('', '📋', 'นับสต๊อก', "go('count')") +
+    bigBtn('', '🖨️', 'รายงาน', "go('report')") + bigBtn('', '🏛️', 'เว็บงานอำนวยการ', 'openOrg()') + bigBtn('', '⚙️', 'ผู้ดูแลระบบ', 'adminLogin()') +
+    bigBtn('', '👀', 'หน้าสาธารณะ', 'showPublic()') + bigBtn('', '🔗', 'คัดลอกลิงก์สาธารณะ', 'copyPublic()') + bigBtn('', '🚪', 'ออกจากระบบ', 'logout()') + '</div>';
+}
+function copyPublic() {
+  const u = location.href.split(/[?#]/)[0] + '?public';
+  const show = () => modal('<h2>🔗 ลิงก์สาธารณะ</h2><input value="' + esc(u) + '" readonly onfocus="this.select()">');
+  navigator.clipboard ? navigator.clipboard.writeText(u).then(() => toast('คัดลอกลิงก์แล้ว'), show) : show();
+}
+function logout() { if (!confirm('ออกจากระบบบนเครื่องนี้?')) return; pin = ''; store.set('pin', ''); showPublic(); }
+
+/* ---------- หน้าแรก: สถิติ ---------- */
+function home() {
+  const items = DB.items.filter(tracked), out = items.filter(i => status(i)[0] === 'none'), low = items.filter(i => status(i)[0] === 'low');
+  const tools = toolsAll().filter(t => t.status !== 'เลิกใช้'), cnt = s => tools.filter(t => t.status === s).length;
+  const month = today().slice(0, 7), monthOut = DB.moves.filter(m => m.t === 'out' && m.date.slice(0, 7) === month && m.note !== 'ปรับยอดจากการนับ').length;
+  const last = DB.moves.reduce((a, m) => m.date.slice(0, 7) > a && m.date <= today() ? m.date.slice(0, 7) : a, '') || month;
+  const months = [...Array(6)].map((_, k) => { const d = new Date(last + '-15T12:00:00'); d.setDate(1); d.setMonth(d.getMonth() - 5 + k); return d.toISOString().slice(0, 7); });
+  const series = months.map(m => ({m, in: DB.moves.filter(x => x.t === 'in' && x.date.slice(0, 7) === m).length, out: DB.moves.filter(x => x.t === 'out' && x.date.slice(0, 7) === m).length}));
+  const max = Math.max(1, ...series.map(s => Math.max(s.in, s.out)));
+  const freq = {}; DB.moves.filter(m => m.t === 'out').forEach(m => freq[m.name] = (freq[m.name] || 0) + 1);
+  const top = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const cats = {}; DB.items.forEach(i => cats[i.cat || 'ยังไม่มีหมวด'] = (cats[i.cat || 'ยังไม่มีหมวด'] || 0) + 1);
+  const catList = Object.entries(cats).sort((a, b) => b[1] - a[1]);
+  const pct = items.length ? Math.round((items.length - out.length - low.length) * 100 / items.length) : 0;
+  const num = (label, n, cls, js) => '<button class="stat ' + cls + '" onclick="' + js + '"><span>' + label + '</span><b data-n="' + n + '">' + n + '</b></button>';
+  const lent = toolsAll().filter(t => t.status === 'ถูกยืม' || t.status === 'รอตรวจรับ');
+  const reqs = openReqs().length;
+  $('#view').innerHTML = (reqs ? '<button class="alert" onclick="go(\'requests\')">📨 มีคำขอรอดำเนินการ <b>' + reqs + '</b> รายการ ›</button>' : '') + '<div class="home">' +
+    '<div class="card anim mat"><h2>📦 วัสดุ · เบิกใช้</h2><div class="two">' + num('ทั้งหมด', DB.items.length, 'c1', "filter='';go('items')") + num('หมดสต๊อก', out.length, 'c2', "filter='none';go('items')") +
+      num('ใกล้หมด', low.length, 'c3', "filter='low';go('items')") + num('เบิกเดือนนี้', monthOut, 'c4', "rep.kind='issue';go('report')") + '</div></div>' +
+    '<div class="card anim tl"><h2>🛠️ เครื่องมือช่าง · ยืมคืน</h2><div class="two">' + num('ว่าง', cnt('ว่าง'), 'c5', "toolFilter='ว่าง';go('tools')") + num('ถูกยืม', cnt('ถูกยืม'), 'c6', "toolFilter='ถูกยืม';go('tools')") +
+      num('รอตรวจรับ', cnt('รอตรวจรับ'), 'c3', "toolFilter='รอตรวจรับ';go('tools')") + num('รอซ่อม', cnt('รอซ่อม'), 'c2', "toolFilter='รอซ่อม';go('tools')") + '</div></div>' +
+    '<div class="card anim"><h2>📤 กำลังถูกยืม</h2>' + (lent.slice(0, 6).map(t => '<div class="li" onclick="toolDetail(\'' + esc(t.code) + '\')">' + toolPic(t, 'sm') + '<div class="grow">' + esc(t.name) + '<div class="sub">' + esc(t.holder) + ' · ' + esc(t.job) + '</div></div>' + (overdue(t) ? badge('เกินกำหนด', 'none') : t.status === 'รอตรวจรับ' ? stBadge(t.status) : '<span class="sub">คืน ' + shortDate(t.due) + '</span>') + '</div>').join('') || '<p class="sub">ไม่มีเครื่องมือค้างยืม</p>') + '</div>' +
+    '<div class="card anim"><h2>💚 สุขภาพคลังวัสดุ</h2><div class="row" style="gap:16px"><svg class="ring" viewBox="0 0 42 42" role="img" aria-label="พร้อมใช้ ' + pct + ' เปอร์เซ็นต์"><circle r="15.915" cx="21" cy="21" fill="none" stroke="#ffd9df" stroke-width="6"/><circle class="arc" r="15.915" cx="21" cy="21" fill="none" stroke="#1faa59" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + pct + ' ' + (100 - pct) + '" stroke-dashoffset="25"/><text x="21" y="24" text-anchor="middle" font-size="9">' + pct + '%</text></svg>' +
+      '<div>พร้อมใช้ ' + (items.length - out.length - low.length) + '<br>ใกล้หมด ' + low.length + '<br>หมด ' + out.length + '</div></div></div>' +
+    '<div class="card anim"><h2>📊 รับเข้า / เบิก 6 เดือน (รายการ)</h2><div class="cols">' + series.map(s => '<div><div class="pair"><i class="in" style="height:' + (s.in * 90 / max) + 'px" title="รับ ' + s.in + '"></i><i class="ou" style="height:' + (s.out * 90 / max) + 'px" title="เบิก ' + s.out + '"></i></div><small>' + s.in + '/' + s.out + '<br>' + MON[Number(s.m.slice(5)) - 1] + ' ' + String(Number(s.m.slice(0, 4)) + 543).slice(-2) + '</small></div>').join('') + '</div><p class="sub"><span class="key in"></span>รับเข้า <span class="key ou"></span>เบิก</p></div>' +
+    '<div class="card anim"><h2>🗂️ วัสดุตามหมวด</h2>' + catList.map(([c, n]) => '<div class="hb"><span>' + esc(c) + '</span><b>' + n + '</b><div><i style="width:' + (n * 100 / catList[0][1]) + '%"></i></div></div>').join('') + '</div>' +
+    '<div class="card anim"><h2>🔥 เบิกบ่อยที่สุด</h2>' + (top.map(([n, c], k) => '<div class="li"><span class="grow">' + (k + 1) + '. ' + esc(n) + '</span><b>' + c + '</b></div>').join('') || '<p class="sub">ยังไม่มีประวัติเบิก</p>') + '</div>' +
+    '<div class="card anim"><h2>🔔 ต้องเติมของ</h2>' + (out.concat(low).slice(0, 8).map(i => '<div class="li"><span class="grow">' + esc(i.name) + '</span>' + badge(i.stock + ' ' + i.unit, status(i)[0]) + '</div>').join('') || '<p class="sub">ของครบทุกรายการ 🎉</p>') + '</div></div>';
+  countUp();
+}
+function countUp() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.querySelectorAll('#view [data-n].stat b, #view .stat b[data-n]').forEach(e => {
+    const n = +e.dataset.n; let start;
+    const step = t => { start = start || t; const k = Math.min(1, (t - start) / 700); e.textContent = Math.round(n * k); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+}
+
+/* ---------- เครื่องมือ ---------- */
+let toolFilter = '', toolQuery = '';
+function toolsView() {
+  $('#view').innerHTML = '<div class="row"><input class="grow" id="tq" type="search" placeholder="🔍 ชื่อ / รหัส / ผู้ยืม" value="' + esc(toolQuery) + '"><button class="sq" id="tsc" aria-label="สแกน">' + SCAN_ICON + '</button><button class="sq pri" id="tadd" aria-label="เพิ่มเครื่องมือ">＋</button></div><div class="chips" id="tchips"></div><div class="grid" id="tlist"></div>';
+  const draw = () => {
+    $('#tchips').innerHTML = ['', 'ว่าง', 'ถูกยืม', 'รอตรวจรับ', 'รอซ่อม', 'เลิกใช้'].map(s => '<button data-s="' + s + '" class="' + (toolFilter === s ? 'on' : '') + '">' + (s || 'ทั้งหมด') + ' ' + toolsAll().filter(t => !s || t.status === s).length + '</button>').join('');
+    const q = toolQuery.trim().toLowerCase();
+    $('#tlist').innerHTML = toolsAll().filter(t => (!toolFilter || t.status === toolFilter) && (t.name + ' ' + t.code + ' ' + t.holder + ' ' + t.cat).toLowerCase().includes(q)).map(toolCard).join('') ||
+      '<div class="card">' + (toolsAll().length ? 'ไม่พบเครื่องมือ' : 'ยังไม่มีเครื่องมือ กด ＋ เพื่อเพิ่มชิ้นแรก') + '</div>';
+  };
+  $('#tq').oninput = e => { toolQuery = e.target.value; draw(); };
+  $('#tchips').onclick = e => { const b = e.target.closest('button'); if (b) { toolFilter = b.dataset.s; draw(); } };
+  $('#tlist').onclick = e => {
+    const c = e.target.closest('[data-c]'); if (!c) return;
+    const t = tool(c.dataset.c), a = (e.target.closest('[data-a]') || {dataset: {}}).dataset.a;
+    if (a === 'lend') addLoan(t); else if (a === 'back') returnForm(t); else toolDetail(t.code);
+  };
+  $('#tsc').onclick = toggleScan;
+  $('#tadd').onclick = () => toolForm(null);
+  draw();
+}
+const toolCard = t => '<div class="card tcard" data-c="' + esc(t.code) + '"><div class="row">' + toolPic(t) + '<div class="grow"><div class="name">' + esc(t.name) + '</div><div class="sub">' + esc(t.code) + ' · ' + esc(t.cat) + '</div>' + stBadge(t.status) + (overdue(t) ? ' ' + badge('เกินกำหนด', 'none') : '') + '</div></div>' +
+  (t.holder ? '<div class="who">อยู่กับ <b>' + esc(t.holder) + '</b><br>ใช้ในงาน ' + esc(t.job) + '<br><span class="sub">ยืม ' + shortDate(t.since) + ' · กำหนดคืน ' + shortDate(t.due) + '</span></div>' : '') +
+  (t.status === 'ว่าง' ? '<button class="tlbtn" data-a="lend">📤 ยืม</button>' : t.status === 'ถูกยืม' || t.status === 'รอตรวจรับ' ? '<button class="in" data-a="back">📥 รับคืน</button>' : '') + '</div>';
+function toolDetail(code) {
+  const t = tool(code); if (!t) return;
+  const hist = (DB.loans || []).filter(l => l.code === t.code).reverse(), uses = hist.filter(l => l.type === 'ยืม');
+  const days = uses.reduce((a, l) => a + daysBetween(l.date, l.back || today()), 0);
+  const age = t.start ? daysBetween(t.start, today()) : null;
+  modal('<h2>' + esc(t.name) + '</h2><div style="text-align:center">' + toolPic(t, 'big') + '<p><button id="tph">📷 เปลี่ยนรูป</button></p></div><p>' + esc(t.code) + ' · ' + esc(t.cat) + ' ' + stBadge(t.status) + '</p>' +
+    (t.holder ? '<div class="who">อยู่กับ <b>' + esc(t.holder) + '</b><br>ใช้ในงาน ' + esc(t.job) + '<br>กำหนดคืน ' + shortDate(t.due) + '</div>' : '') +
+    '<div class="two" style="margin-top:8px"><div class="stat c1"><span>อายุใช้งาน</span><b>' + (age == null ? '-' : age >= 365 ? (age / 365).toFixed(1) + ' ปี' : age + ' วัน') + '</b></div><div class="stat c6"><span>ถูกยืม</span><b>' + uses.length + ' ครั้ง</b></div><div class="stat c3"><span>รวมวันใช้งาน</span><b>' + days + ' วัน</b></div><div class="stat c2"><span>ส่งซ่อม</span><b>' + hist.filter(l => /→ รอซ่อม/.test(l.cond)).length + ' ครั้ง</b></div></div>' +
+    '<div class="row wrap" style="margin-top:8px">' + (t.status === 'ว่าง' ? '<button class="tlbtn" id="tl">📤 ยืม</button>' : t.holder ? '<button class="in" id="tr">📥 รับคืน</button>' : '') + '<button id="ted">✏️ แก้ไข</button><button id="tlb">🏷️ ป้าย</button></div>' +
+    '<h2>ประวัติการใช้งาน</h2>' + (hist.slice(0, 20).map(l => '<div class="li"><div class="grow">' + (l.type === 'ยืม' ? esc(l.who) + ' · ' + esc(l.job) : esc(l.cond)) + '<div class="sub">' + shortDate(l.date) + (l.type === 'ยืม' ? ' – ' + (l.back ? shortDate(l.back) : 'ยังไม่คืน') + (l.cond ? ' · ' + esc(l.cond) : '') : '') + ' ' + esc(l.no) + '</div></div></div>').join('') || '<p class="sub">ยังไม่มีประวัติ</p>'));
+  $('#tph').onclick = () => photo({name: t.code, label: t.name, img: PHOTOS[t.code] || ''});
+  if ($('#tl')) $('#tl').onclick = () => { close_(); addLoan(t); };
+  if ($('#tr')) $('#tr').onclick = () => returnForm(t);
+  $('#ted').onclick = () => toolForm(t);
+  $('#tlb').onclick = () => { close_(); rep.kind = 'label'; rep.one = t.code; go('report'); };
+}
+function toolForm(t) {
+  const v = t || {name: '', cat: TOOL_CATS[1], start: today(), note: '', status: 'ว่าง'}, locked = t && t.holder;
+  const cats = [...new Set(TOOL_CATS.concat(toolsAll().map(x => x.cat).filter(Boolean)))];
+  modal('<h2>' + (t ? '✏️ แก้ไข ' + esc(t.code) : '🛠️ เพิ่มเครื่องมือ') + '</h2><label>ชื่อเครื่องมือ (เช่น บันไดอะลูมิเนียม 7 ขั้น)</label><input id="fn" value="' + esc(v.name) + '"><label>หมวด</label><input id="fc" list="tcats" value="' + esc(v.cat) + '"><datalist id="tcats">' + cats.map(c => '<option value="' + esc(c) + '">').join('') + '</datalist>' +
+    '<label>วันที่เริ่มใช้</label><input id="fs" type="date" value="' + esc(v.start) + '">' + (t ? '' : '<label>จำนวนชิ้น (ระบบออกรหัสแยกให้ทีละชิ้น)</label><input id="fq" type="number" min="1" max="50" value="1">') +
+    (locked ? '' : '<label>สถานะ</label><select id="fst">' + ['ว่าง', 'รอซ่อม', 'เลิกใช้'].map(s => '<option' + (s === v.status ? ' selected' : '') + '>' + s + '</option>').join('') + '</select>') +
+    '<label>หมายเหตุ / เลขครุภัณฑ์</label><input id="fo" value="' + esc(v.note) + '"><p style="margin-top:12px"><button class="pri" style="width:100%" id="fsave">💾 บันทึก</button></p>');
+  $('#fsave').onclick = async () => {
+    if (!val('fn')) return toast('กรุณาระบุชื่อเครื่องมือ');
+    if (await call('toolSave', {code: t && t.code, name: val('fn'), cat: val('fc'), start: val('fs'), note: val('fo'), qty: t ? 1 : val('fq'), status: locked ? '' : val('fst'), reqId: uid()})) { close_(); render(); toast('บันทึกแล้ว'); }
+  };
+}
+function returnForm(t) {
+  modal('<h2>📥 รับคืนเครื่องมือ</h2><p class="name">' + esc(t.name) + ' (' + esc(t.code) + ')</p><p class="sub">ผู้ยืม ' + esc(t.holder) + ' · ' + esc(t.job) + '</p><label>สภาพตอนคืน</label><input id="rc" value="ปกติ"><label>ผู้รับคืน</label><input id="rs" list="staff" value="' + esc(myName()) + '">' + staffList() +
+    '<div class="two" style="margin-top:12px"><button class="pri" id="rok">✅ รับคืน พร้อมใช้</button><button class="out" id="rfix">🔧 รับคืน ส่งซ่อม</button></div>');
+  const save = async status => {
+    if (!val('rs')) return toast('กรุณาระบุผู้รับคืน');
+    store.set('me', val('rs'));
+    if (await call('giveback', {code: t.code, status, cond: val('rc'), staff: val('rs'), reqId: uid()})) { close_(); render(); toast('รับคืนแล้ว ✅'); }
+  };
+  $('#rok').onclick = () => save('ว่าง'); $('#rfix').onclick = () => save('รอซ่อม');
+}
+
+/* ---------- ลายเซ็น ---------- */
+const sigBox = label => '<label>' + label + ' (เซ็นด้วยนิ้วหรือเมาส์)</label><canvas class="sig" width="480" height="180"></canvas><p style="text-align:right"><button type="button" class="sigx">ล้างลายเซ็น</button></p>';
+function sigPad(root) {
+  const c = root.querySelector('canvas.sig'), x = c.getContext('2d');
+  let down = false, ink = 0;
+  const clear = () => { x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); ink = 0; };
+  const at = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; };
+  clear();
+  c.onpointerdown = e => { e.preventDefault(); down = true; c.setPointerCapture(e.pointerId); x.beginPath(); x.moveTo(...at(e)); };
+  c.onpointermove = e => { if (!down) return; x.lineWidth = 3; x.lineCap = 'round'; x.strokeStyle = '#123'; x.lineTo(...at(e)); x.stroke(); ink++; };
+  c.onpointerup = c.onpointercancel = () => down = false;
+  root.querySelector('.sigx').onclick = clear;
+  return () => ink < 5 ? '' : c.toDataURL('image/jpeg', .6);
+}
+
+/* ---------- ยืมเครื่องมือ ---------- */
+let loanCart = {codes: [], who: '', job: '', due: '', reqId: uid()};
+function addLoan(t) {
+  if (t.status !== 'ว่าง') return toast(t.name + ' ' + t.status);
+  if (!loanCart.codes.includes(t.code)) loanCart.codes.push(t.code);
+  toast('เพิ่มในใบยืม: ' + t.name);
+  if (tab === 'loan') render(); else go('loan');
+}
+function loanView() {
+  const m = loanCart; if (!m.due) m.due = addDays(1);
+  $('#view').innerHTML = '<h2>📤 ยืมเครื่องมือ <span class="sub">เลขที่ออกอัตโนมัติ</span></h2><div class="row"><input class="grow" id="lq" type="search" placeholder="🔍 พิมพ์ชื่อ/รหัสเครื่องมือที่ว่าง"><button class="sq pri" id="lsc" aria-label="สแกน">' + SCAN_ICON + '</button></div><div id="lsug"></div>' +
+    '<table class="xl"><tr><th>#</th><th>เครื่องมือ</th><th>รหัส</th><th></th></tr>' + (m.codes.map((c, k) => { const t = tool(c) || {name: c}; return '<tr><td>' + (k + 1) + '</td><td>' + esc(t.name) + '</td><td>' + esc(c) + '</td><td><button data-del="' + k + '" aria-label="ลบ">✕</button></td></tr>'; }).join('') || '<tr><td colspan="4" class="sub">ยังไม่ได้เลือกเครื่องมือ</td></tr>') + '</table>' +
+    '<div class="card"><label>ผู้ยืม</label><input id="lw" list="staff" value="' + esc(m.who) + '">' + staffList() + '<label>ใช้ในงาน / สถานที่</label><input id="lj" value="' + esc(m.job) + '"><label>กำหนดคืน</label><input id="ld" type="date" min="' + today() + '" value="' + m.due + '"><label>ผู้จ่ายเครื่องมือ</label><input id="ls" list="staff" value="' + esc(myName()) + '">' + sigBox('ลายเซ็นผู้ยืม') +
+    '<button class="pri" style="width:100%" id="lsave">💾 บันทึกการยืม</button></div>';
+  const sig = sigPad($('#view'));
+  $('#lsc').onclick = toggleScan;
+  $('#lq').oninput = e => {
+    const q = e.target.value.trim().toLowerCase();
+    const list = q ? toolsAll().filter(t => t.status === 'ว่าง' && !m.codes.includes(t.code) && (t.name + ' ' + t.code).toLowerCase().includes(q)).slice(0, 8) : [];
+    $('#lsug').innerHTML = list.map(t => '<button class="sug" data-c="' + esc(t.code) + '">' + esc(t.name) + ' <span class="sub">' + esc(t.code) + '</span></button>').join('');
+  };
+  $('#lsug').onclick = e => { const b = e.target.closest('[data-c]'); if (b) addLoan(tool(b.dataset.c)); };
+  $('#view').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { m.codes.splice(b.dataset.del, 1); render(); });
+  [['lw', 'who'], ['lj', 'job'], ['ld', 'due']].forEach(([id, k]) => $('#' + id).oninput = e => m[k] = e.target.value);
+  $('#lsave').onclick = async () => {
+    if (!m.codes.length) return toast('ยังไม่ได้เลือกเครื่องมือ');
+    if (!val('lw') || !val('lj') || !val('ld')) return toast('กรอกผู้ยืม งาน และกำหนดคืนให้ครบ');
+    if (!sig()) return toast('กรุณาให้ผู้ยืมเซ็นชื่อ');
+    store.set('me', val('ls'));
+    const sent = {codes: m.codes.slice(), who: val('lw'), job: val('lj'), due: val('ld'), date: today(), staff: val('ls'), sig: sig(), reqId: m.reqId};
+    if (await call('loan', sent)) {
+      const no = DB.doc; loanCart = {codes: [], who: '', job: '', due: '', reqId: uid()}; render();
+      modal('<h2>ยืมสำเร็จ 🎉</h2><p>ใบยืมเลขที่ <b>' + esc(no) + '</b></p><button class="pri" style="width:100%" id="pl">🖨️ พิมพ์ใบยืม</button>');
+      $('#pl').onclick = () => { close_(); rep.kind = 'loanslip'; rep.no = no; rep.sig = sent.sig; go('report'); };
+    }
+  };
+}
+
+/* ---------- ใบคำขอ (ใช้ทั้งเจ้าหน้าที่และสาธารณะ) ---------- */
+let ask = {who: store.get('me', ''), job: '', lines: [], reqId: uid()};
+const src = () => pubMode ? PUB : DB;
+function addAsk(line) {
+  const same = ask.lines.find(l => l.k === line.k && l.name === line.name && l.code === line.code);
+  if (same) { if (line.k !== 't') same.qty = Number(same.qty) + Number(line.qty); }
+  else ask.lines.push(line);
+  toast('ใส่ใบคำขอแล้ว: ' + line.name);
+}
+function askView() {
+  $('#view').innerHTML = '<h2>📝 ใบคำขอเบิก/ยืมตามงาน</h2><input id="aq" type="search" placeholder="🔍 ค้นหาวัสดุหรือเครื่องมือ"><div id="asug"></div>' +
+    '<table class="xl"><tr><th>รายการ</th><th style="width:70px">จำนวน</th><th>หน่วย</th><th></th></tr>' + (ask.lines.map((l, k) => '<tr><td>' + (l.k === 't' ? '🛠️ ' : l.k === 'x' ? '🆕 ' : '') + esc(l.name) + '</td><td>' + (l.k === 't' ? '1' : '<input type="number" min="0" step="any" data-q="' + k + '" value="' + l.qty + '" aria-label="จำนวน">') + '</td><td>' + esc(l.unit) + '</td><td><button data-del="' + k + '" aria-label="ลบ">✕</button></td></tr>').join('') || '<tr><td colspan="4" class="sub">ค้นหาแล้วแตะเพื่อเพิ่ม</td></tr>') + '</table>' +
+    '<details class="card"><summary>🆕 ของที่ไม่มีในระบบ</summary><label>ชื่อของ</label><input id="xn"><div class="row"><div class="grow"><label>จำนวน</label><input id="xq" type="number" min="0" value="1"></div><div class="grow"><label>หน่วย</label><input id="xu" placeholder="ชิ้น"></div></div><button id="xadd">เพิ่มรายการ</button></details>' +
+    '<div class="card"><label>ชื่อผู้ขอ</label><input id="aw" value="' + esc(ask.who) + '"><label>งานที่ใช้ / สถานที่</label><input id="aj" value="' + esc(ask.job) + '" placeholder="เช่น ซ่อมบ้านพัก หลังที่ 3"><p style="margin-top:12px"><button class="pri" style="width:100%" id="asend">📨 ส่งคำขอ</button></p></div>';
+  $('#aq').oninput = e => {
+    const q = e.target.value.trim().toLowerCase(), box = $('#asug');
+    const mats = q ? (src().items || []).filter(i => (i.name + ' ' + i.code).toLowerCase().includes(q)).slice(0, 6) : [];
+    const tls = q ? (src().tools || []).filter(t => (t.name + ' ' + t.code).toLowerCase().includes(q)).slice(0, 4) : [];
+    box.innerHTML = mats.map((i, k) => '<button class="sug" data-m="' + k + '">' + esc(i.name) + ' <span class="sub">' + (tracked(i) ? 'เหลือ ' + i.stock + ' ' : '') + esc(i.unit) + '</span></button>').join('') +
+      tls.map((t, k) => '<button class="sug" data-t="' + k + '">🛠️ ' + esc(t.name) + ' <span class="sub">' + esc(t.code) + '</span> ' + stBadge(t.status) + '</button>').join('') + (q && !mats.length && !tls.length ? '<p class="sub">ไม่พบ ใช้ "ของที่ไม่มีในระบบ" ด้านล่าง</p>' : '');
+    box.onclick = ev => {
+      const b = ev.target.closest('button'); if (!b) return;
+      if (b.dataset.m) { const i = mats[b.dataset.m]; addAsk({k: 'm', name: i.name, qty: 1, unit: i.unit}); }
+      else { const t = tls[b.dataset.t]; addAsk({k: 't', code: t.code, name: t.name, qty: 1, unit: 'ชิ้น'}); }
+      render();
+    };
+  };
+  $('#xadd').onclick = () => { if (!val('xn')) return toast('กรอกชื่อของ'); addAsk({k: 'x', name: val('xn'), qty: val('xq') || 1, unit: val('xu')}); render(); };
+  $('#view').querySelectorAll('[data-q]').forEach(x => x.oninput = () => ask.lines[x.dataset.q].qty = x.value);
+  $('#view').querySelectorAll('[data-del]').forEach(x => x.onclick = () => { ask.lines.splice(x.dataset.del, 1); render(); });
+  $('#aw').oninput = e => ask.who = e.target.value; $('#aj').oninput = e => ask.job = e.target.value;
+  $('#asend').onclick = async () => {
+    if (!ask.lines.length) return toast('ยังไม่มีรายการ');
+    if (!val('aw') || !val('aj')) return toast('กรอกชื่อผู้ขอและงานที่ใช้');
+    store.set('me', val('aw'));
+    const res = await call('request', {who: val('aw'), job: val('aj'), lines: ask.lines, reqId: ask.reqId});
+    if (!res) return;
+    ask = {who: ask.who, job: '', lines: [], reqId: uid()};
+    if (pubMode) { PUB = res.pub; pubTab = 'reqs'; render(); } else { await start(); go('requests'); }
+    modal('<h2>ส่งคำขอแล้ว 🎉</h2><p>เลขที่คำขอ <b>' + esc(res.no) + '</b></p><p class="sub">เจ้าหน้าที่จะจัดของให้ แล้วเซ็นรับตอนมารับของ</p>');
+  };
+}
+
+/* ---------- คำขอ (ฝั่งเจ้าหน้าที่) ---------- */
+let reqAll = false;
+const reqSt = q => badge(q.status, q.status === 'เสร็จสิ้น' ? 'ok' : q.status === 'ยกเลิก' ? 'na' : q.status === 'ใหม่' ? 'busy' : 'low') + (q.buy ? ' ' + badge(q.buy, q.buy === 'ของเข้าแล้ว' ? 'ok' : q.buy === 'ไม่อนุมัติ' ? 'none' : 'low') : '');
+const lineText = l => esc(l.name) + ' ' + (l.done ? l.done + '/' : '') + l.qty + ' ' + esc(l.unit);
+function requestsView() {
+  const list = (DB.requests || []).slice().reverse().filter(q => reqAll || (q.status !== 'เสร็จสิ้น' && q.status !== 'ยกเลิก'));
+  $('#view').innerHTML = '<div class="row"><h2 class="grow">📨 คำขอเบิก/ยืม</h2><button id="rall">' + (reqAll ? 'เฉพาะค้าง' : 'ดูทั้งหมด') + '</button></div><div class="grid">' +
+    (list.map(q => '<div class="card" data-no="' + esc(q.no) + '"><div class="row"><b class="grow">' + esc(q.no) + '</b><span class="sub">' + shortDate(q.date) + '</span></div><div>' + esc(q.who) + ' · ' + esc(q.job) + '</div><div class="sub">' + q.lines.map(lineText).join(', ') + '</div>' + reqSt(q) + '</div>').join('') || '<div class="card">ไม่มีคำขอค้าง 🎉</div>') + '</div>';
+  $('#rall').onclick = () => { reqAll = !reqAll; render(); };
+  $('#view').querySelectorAll('[data-no]').forEach(c => c.onclick = () => openReq(c.dataset.no));
+}
+function openReq(no) {
+  const q = DB.requests.find(x => x.no === no), closed = q.status === 'เสร็จสิ้น' || q.status === 'ยกเลิก';
+  const rows = q.lines.map((l, k) => {
+    const rest = l.qty - l.done, i = l.k === 'm' ? item(l.name) : null, t = l.k === 't' ? tool(l.code) : null;
+    const can = l.k === 'm' ? (i ? (tracked(i) ? Math.max(0, Math.min(rest, i.stock)) : rest) : 0) : l.k === 't' ? (t && t.status === 'ว่าง' ? rest : 0) : 0;
+    const have = l.k === 'm' ? (i ? (tracked(i) ? 'มี ' + i.stock : 'ไม่นับ') : 'ไม่พบ') : l.k === 't' ? (t ? t.status : 'ไม่พบ') : 'ไม่มีในระบบ';
+    return '<tr><td>' + (l.k === 't' ? '🛠️ ' : '') + esc(l.name) + '<div class="sub">' + have + (rest > can && rest > 0 ? ' · ' + badge('ขาด ' + (rest - can), 'none') : '') + '</div></td><td>' + l.qty + ' ' + esc(l.unit) + '</td><td>' + (rest <= 0 ? '✅' : closed ? '-' : '<input type="number" min="0" step="any" data-i="' + k + '" value="' + can + '" aria-label="จ่าย">') + '</td></tr>';
+  }).join('');
+  const hasTool = q.lines.some(l => l.k === 't' && l.done < l.qty);
+  modal('<h2>' + esc(q.no) + '</h2><p>' + esc(q.who) + ' · ' + esc(q.job) + '<br><span class="sub">' + thDate(q.date) + '</span><br>' + reqSt(q) + '</p><table class="xl"><tr><th>รายการ</th><th>ขอ</th><th style="width:74px">จ่าย</th></tr>' + rows + '</table>' +
+    (closed ? '' : (hasTool ? '<label>กำหนดคืนเครื่องมือ</label><input id="qd" type="date" min="' + today() + '" value="' + addDays(1) + '">' : '') + '<label>ผู้จ่ายของ</label><input id="qs" list="staff" value="' + esc(myName()) + '">' + staffList() + sigBox('ลายเซ็นผู้รับของ') + '<button class="pri" style="width:100%" id="qok">✅ จ่ายของและบันทึก</button>' +
+      '<label>สถานะจัดซื้อ (ของที่ขาด)</label><select id="qb">' + [['', 'ไม่ต้องจัดซื้อ'], ['รอหัวหน้าแผนก'], ['รอหัวหน้างาน'], ['กำลังสั่งซื้อ'], ['ของเข้าแล้ว'], ['ไม่อนุมัติ']].map(o => '<option value="' + o[0] + '"' + (o[0] === q.buy ? ' selected' : '') + '>' + (o[1] || o[0]) + '</option>').join('') + '</select>') +
+    '<div class="row wrap" style="margin-top:8px"><button id="qpr">🖨️ ใบขอซื้อ</button>' + (closed ? '' : '<button class="out" id="qx">ยกเลิกคำขอ</button>') + '</div>');
+  $('#qpr').onclick = () => { close_(); rep.kind = 'purchase'; rep.no = q.no; go('report'); };
+  if (closed) return;
+  const sig = sigPad($('#modal'));
+  $('#qok').onclick = async () => {
+    const lines = [...$('#modal').querySelectorAll('[data-i]')].map(x => ({idx: +x.dataset.i, qty: Number(x.value)})).filter(x => x.qty > 0);
+    if (!lines.length) return toast('ยังไม่ได้ระบุจำนวนที่จ่าย');
+    if (!val('qs')) return toast('กรุณาระบุผู้จ่าย');
+    if (!sig()) return toast('กรุณาให้ผู้รับเซ็นชื่อ');
+    store.set('me', val('qs'));
+    if (await call('fulfill', {no: q.no, lines, sig: sig(), staff: val('qs'), date: today(), due: $('#qd') ? val('qd') : '', reqId: uid()})) { close_(); render(); toast('จ่ายแล้ว ' + DB.doc); }
+  };
+  $('#qb').onchange = async e => { if (await call('reqState', {no: q.no, buy: e.target.value})) { close_(); render(); openReq(q.no); } };
+  $('#qx').onclick = async () => { if (confirm('ยกเลิกคำขอ ' + q.no + '?') && await call('reqState', {no: q.no, cancel: true})) { close_(); render(); } };
+}
+
+/* ---------- หน้าสาธารณะ ---------- */
+let pubMode = false, PUB = {items: [], tools: [], requests: []}, pubTab = 'mat', pubQuery = '';
+async function showPublic() {
+  closeScan(); close_(); pubMode = true; tab = 'home';
+  const d = await call('public');
+  if (d) { PUB = d; PHOTOS = d.images || {}; PUB.items.forEach(i => i.img = PHOTOS[i.name] || i.img); }
+  render(); scrollTo(0, 0);
+}
+function staffLogin() { pubMode = false; document.body.classList.remove('pub'); $('#view').innerHTML = ''; if (pin) start(); else login(); }
+function renderPublic() {
+  document.body.classList.add('pub'); $('#nav').innerHTML = '';
+  if (tab === 'ask') { askView(); $('#view').insertAdjacentHTML('afterbegin', '<button id="pback">‹ กลับ</button>'); $('#pback').onclick = () => { tab = 'home'; render(); }; return; }
+  const tabs = [['mat', '📦 วัสดุ'], ['tool', '🛠️ เครื่องมือ'], ['reqs', '📨 สถานะคำขอ']];
+  $('#view').innerHTML = '<button class="pri" style="width:100%;margin-bottom:8px" id="pask">📝 ใบคำขอ (' + ask.lines.length + ')</button><div class="two"><button id="pscan">📥 แจ้งคืนเครื่องมือ</button><button id="plog">🔐 เจ้าหน้าที่</button></div>' +
+    '<div class="seg">' + tabs.map(t => '<button data-t="' + t[0] + '" class="' + (pubTab === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</div>' +
+    (pubTab === 'reqs' ? '' : '<input id="pq" type="search" placeholder="🔍 ค้นหา" value="' + esc(pubQuery) + '">') + '<div class="gallery ' + pubTab + '" id="plist"></div>';
+  const draw = () => {
+    const q = pubQuery.trim().toLowerCase(), box = $('#plist');
+    if (pubTab === 'mat') box.innerHTML = PUB.items.filter(i => (i.name + ' ' + i.cat + ' ' + i.code).toLowerCase().includes(q)).map(i => { const out = tracked(i) && i.stock <= 0;
+      return '<div class="g">' + pic(i, 'fill') + '<div class="name">' + esc(i.name) + '</div><div class="sub">' + esc(i.cat) + '</div>' + (out ? badge('หมด', 'none') : badge(tracked(i) ? 'คงเหลือ ' + i.stock + ' ' + i.unit : 'มีให้เบิก · ' + i.unit, 'ok')) + '<button data-m="' + esc(i.name) + '">' + (out ? '＋ ขอจัดซื้อ' : '＋ ขอเบิก') + '</button></div>'; }).join('') || '<p class="sub">ไม่พบวัสดุ</p>';
+    else if (pubTab === 'tool') box.innerHTML = PUB.tools.filter(t => (t.name + ' ' + t.cat + ' ' + t.code).toLowerCase().includes(q)).map(t =>
+      '<div class="g">' + toolPic(t, 'fill') + '<div class="name">' + esc(t.name) + '</div><div class="sub">' + esc(t.code) + '</div>' + stBadge(t.status) + (t.holder ? '<div class="who">อยู่กับ ' + esc(t.holder) + '<br>งาน ' + esc(t.job) + '<br>กำหนดคืน ' + shortDate(t.due) + '</div>' : '') +
+      (t.status === 'ว่าง' ? '<button data-c="' + esc(t.code) + '">＋ ขอยืม</button>' : t.status === 'ถูกยืม' ? '<button data-r="' + esc(t.code) + '">แจ้งคืน</button>' : '') + '</div>').join('') || '<p class="sub">ยังไม่มีข้อมูลเครื่องมือ</p>';
+    else box.innerHTML = PUB.requests.map(r => '<div class="card"><div class="row"><b class="grow">' + esc(r.no) + '</b><span class="sub">' + shortDate(r.date) + '</span></div><div>' + esc(r.who) + ' · ' + esc(r.job) + '</div><div class="sub">' + r.lines.map(lineText).join(', ') + '</div>' + reqSt(r) + '</div>').join('') || '<p class="sub">ยังไม่มีคำขอ</p>';
+  };
+  $('#pask').onclick = () => { tab = 'ask'; render(); };
+  $('#pscan').onclick = () => scan(c => notifyReturn(c));
+  $('#plog').onclick = staffLogin;
+  $('#view').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { pubTab = b.dataset.t; pubQuery = ''; render(); });
+  if ($('#pq')) $('#pq').oninput = e => { pubQuery = e.target.value; draw(); };
+  $('#plist').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.m) { const i = PUB.items.find(x => x.name === b.dataset.m); addAsk({k: 'm', name: i.name, qty: 1, unit: i.unit}); }
+    else if (b.dataset.c) { const t = PUB.tools.find(x => x.code === b.dataset.c); addAsk({k: 't', code: t.code, name: t.name, qty: 1, unit: 'ชิ้น'}); }
+    else return notifyReturn(b.dataset.r);
+    $('#pask').textContent = '📝 ใบคำขอ (' + ask.lines.length + ')';
+  };
+  draw();
+}
+async function notifyReturn(code) {
+  const t = PUB.tools.find(x => x.code.toLowerCase() === String(code).toLowerCase());
+  if (!t) return toast('ไม่พบเครื่องมือรหัส ' + code);
+  if (t.status !== 'ถูกยืม') return toast(t.name + ' สถานะ ' + t.status);
+  if (!confirm('แจ้งส่งคืน ' + t.name + ' (' + t.code + ') ?\nนำเครื่องมือไปให้เจ้าหน้าที่ตรวจรับด้วย')) return;
+  const res = await call('notifyReturn', {code: t.code, reqId: uid()});
+  if (res) { PUB = res.pub; render(); toast('แจ้งคืนแล้ว รอเจ้าหน้าที่ตรวจรับ'); }
+}
+
 /* ---------- เริ่มต้น ---------- */
-render();
-if (pin && (inApps || apiUrl())) start(); else login();
+if (NOCAM) $('#hscan').textContent = '🔎 ค้นหาบาร์โค้ด';
+if (/[?&]public/.test(location.search) && (inApps || apiUrl())) showPublic();
+else if (pin && (inApps || apiUrl())) { render(); start(); }
+else if (inApps || apiUrl()) showPublic();
+else { render(); login(); }
 </script>
 </body>
 </html>
