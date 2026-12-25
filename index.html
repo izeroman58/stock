@@ -131,6 +131,27 @@ nav button.d-only{display:none}
 .g{background:#fff;border:1px solid var(--line);border-radius:18px;padding:8px;display:flex;flex-direction:column;gap:4px;align-items:flex-start;animation:up .4s both}.g>button{width:100%;margin-top:auto;min-height:38px}
 .thumb.fill{width:100%;height:auto;aspect-ratio:4/3;font-size:48px}
 body.pub nav,body.pub header button,body.pub header .acts{display:none!important}body.pub{padding-left:0}
+.pubbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pubbar+.seg{margin:8px 0}.pubcats{padding:8px 0 0}.pubcats button{flex:none}.pubcats small{opacity:.65}
+/* ---------- มือถือ: หัวเว็บแคบ และรายการ 3 คอลัมน์ ---------- */
+@media screen and (max-width:699px){
+  #app{padding:8px 8px 90px}
+  header{gap:8px;margin-bottom:8px}header .logo{width:40px}
+  header h1{font-size:17px;line-height:1.25}header p{font-size:11px;line-height:1.3}
+  .pubbar{gap:6px}.pubbar button,.pub .seg button{min-height:40px;padding:4px 2px;font-size:13px;line-height:1.25;border-radius:12px}
+  .pubbar+.seg{gap:6px;margin:6px 0}
+  #pq{min-height:42px;padding:6px 12px}
+  .pubcats{padding-top:6px;scrollbar-width:none}.pubcats::-webkit-scrollbar{display:none}
+  .pubcats button{min-height:36px;padding:4px 10px;font-size:13px}
+  .gallery.mat,.gallery.tool{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+  .gallery .g{padding:5px;gap:2px;border-radius:12px;min-width:0}
+  .g .thumb.fill{font-size:32px;border-radius:8px}
+  .g .name{font-size:13px;line-height:1.3;max-width:100%;overflow-wrap:anywhere}
+  .g .sub{font-size:11px;line-height:1.3;max-width:100%;overflow-wrap:anywhere}.gallery.mat .g .sub{display:none}
+  .g .badge{font-size:11px;line-height:1.35;padding:1px 6px;white-space:normal;max-width:100%;border-radius:8px;margin-bottom:2px}
+  .g .who{width:100%;font-size:11px;line-height:1.3;padding:4px 5px;margin:0 0 2px;border-radius:8px;overflow-wrap:anywhere}
+  .g>button{min-height:36px;padding:2px;font-size:13px;border-radius:9px}
+}
 
 .labgrid{margin-top:10px}
 .cartgrid{margin-top:10px}.cartgrid>section{min-width:0}
@@ -201,7 +222,7 @@ nav .brand,nav .ico,.d-only{display:none}
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.12.3/dist/JsBarcode.all.min.js"></script>
 <script src="config.js"></script>
 <script>
-const APP_VERSION = '2.3.0'; // เพิ่มเลขนี้ทุกครั้งที่อัปเดต
+const APP_VERSION = '2.4.0'; // เพิ่มเลขนี้ทุกครั้งที่อัปเดต
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = {
@@ -1209,7 +1230,7 @@ function openReq(no) {
 }
 
 /* ---------- หน้าสาธารณะ ---------- */
-let pubMode = false, PUB = {items: [], tools: [], requests: []}, pubTab = 'mat', pubQuery = '';
+let pubMode = false, PUB = {items: [], tools: [], requests: []}, pubTab = 'mat', pubQuery = '', pubCat = '';
 async function showPublic() {
   closeScan(); close_(); pubMode = true; tab = 'home';
   const d = await call('public');
@@ -1221,12 +1242,17 @@ function renderPublic() {
   document.body.classList.add('pub'); $('#nav').innerHTML = '';
   if (tab === 'ask') { askView(); $('#view').insertAdjacentHTML('afterbegin', '<button id="pback">‹ กลับ</button>'); $('#pback').onclick = () => { tab = 'home'; render(); }; return; }
   const tabs = [['mat', '📦 วัสดุ'], ['tool', '🛠️ เครื่องมือ'], ['reqs', '📨 สถานะคำขอ']];
-  $('#view').innerHTML = '<button class="pri" style="width:100%;margin-bottom:8px" id="pask">📝 ใบคำขอ (' + ask.lines.length + ')</button><div class="two"><button id="pscan">📥 แจ้งคืนเครื่องมือ</button><button id="plog">🔐 เจ้าหน้าที่</button></div>' +
+  const cats = [...new Set(PUB.items.map(i => i.cat).filter(Boolean))];
+  if (!cats.includes(pubCat)) pubCat = '';
+  const catBtn = (c, label, n) => '<button data-cat="' + esc(c) + '" class="' + (pubCat === c ? 'on' : '') + '">' + esc(label) + ' <small>' + n + '</small></button>';
+  $('#view').innerHTML = '<div class="pubbar"><button class="pri" id="pask">📝 ใบคำขอ (' + ask.lines.length + ')</button><button id="pscan" aria-label="แจ้งคืนเครื่องมือ">📥 แจ้งคืน</button><button id="plog">🔐 เจ้าหน้าที่</button></div>' +
     '<div class="seg">' + tabs.map(t => '<button data-t="' + t[0] + '" class="' + (pubTab === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</div>' +
-    (pubTab === 'reqs' ? '' : '<input id="pq" type="search" placeholder="🔍 ค้นหา" value="' + esc(pubQuery) + '">') + '<div class="gallery ' + pubTab + '" id="plist"></div>';
+    (pubTab === 'reqs' ? '' : '<input id="pq" type="search" placeholder="🔍 ค้นหา" value="' + esc(pubQuery) + '">') +
+    (pubTab === 'mat' && cats.length ? '<div class="chips pubcats" id="pcats">' + catBtn('', 'ทั้งหมด', PUB.items.length) + cats.map(c => catBtn(c, (EMOJI[c] || '📦') + ' ' + c, PUB.items.filter(i => i.cat === c).length)).join('') + '</div>' : '') +
+    '<div class="gallery ' + pubTab + '" id="plist"></div>';
   const draw = () => {
     const q = pubQuery.trim().toLowerCase(), box = $('#plist');
-    if (pubTab === 'mat') box.innerHTML = PUB.items.filter(i => (i.name + ' ' + i.cat + ' ' + i.code).toLowerCase().includes(q)).map(i => { const out = tracked(i) && i.stock <= 0;
+    if (pubTab === 'mat') box.innerHTML = PUB.items.filter(i => (!pubCat || i.cat === pubCat) && (i.name + ' ' + i.cat + ' ' + i.code).toLowerCase().includes(q)).map(i => { const out = tracked(i) && i.stock <= 0;
       return '<div class="g">' + pic(i, 'fill') + '<div class="name">' + esc(i.name) + '</div><div class="sub">' + esc(i.cat) + '</div>' + (out ? badge('หมด', 'none') : badge(tracked(i) ? 'คงเหลือ ' + i.stock + ' ' + i.unit : 'มีให้เบิก · ' + i.unit, 'ok')) + '<button data-m="' + esc(i.name) + '">' + (out ? '＋ ขอจัดซื้อ' : '＋ ขอเบิก') + '</button></div>'; }).join('') || '<p class="sub">ไม่พบวัสดุ</p>';
     else if (pubTab === 'tool') box.innerHTML = PUB.tools.filter(t => (t.name + ' ' + t.cat + ' ' + t.code).toLowerCase().includes(q)).map(t =>
       '<div class="g">' + toolPic(t, 'fill') + '<div class="name">' + esc(t.name) + '</div><div class="sub">' + esc(t.code) + '</div>' + stBadge(t.status) + (t.holder ? '<div class="who">อยู่กับ ' + esc(t.holder) + '<br>งาน ' + esc(t.job) + '<br>กำหนดคืน ' + shortDate(t.due) + '</div>' : '') +
@@ -1238,6 +1264,12 @@ function renderPublic() {
   $('#plog').onclick = staffLogin;
   $('#view').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { pubTab = b.dataset.t; pubQuery = ''; render(); });
   if ($('#pq')) $('#pq').oninput = e => { pubQuery = e.target.value; draw(); };
+  if ($('#pcats')) $('#pcats').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    pubCat = b.dataset.cat;
+    $('#pcats').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    draw();
+  };
   $('#plist').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.m) { const i = PUB.items.find(x => x.name === b.dataset.m); addAsk({k: 'm', name: i.name, qty: 1, unit: i.unit}); }
