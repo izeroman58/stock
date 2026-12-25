@@ -222,7 +222,7 @@ nav .brand,nav .ico,.d-only{display:none}
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.12.3/dist/JsBarcode.all.min.js"></script>
 <script src="config.js"></script>
 <script>
-const APP_VERSION = '2.4.0'; // เพิ่มเลขนี้ทุกครั้งที่อัปเดต
+const APP_VERSION = '2.5.0'; // เพิ่มเลขนี้ทุกครั้งที่อัปเดต
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = {
@@ -234,7 +234,11 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const inApps = !!(window.google && google.script && google.script.run);
 const apiUrl = () => window.API_URL || store.get('api', '');
 
-let pin = store.get('pin', ''), DB = {items: [], moves: [], staff: []};
+// เข้าจากหน้าหลักงานอำนวยการ: จำเฉพาะแท็บนี้ ไม่ทับ PIN ที่บันทึกในเครื่อง
+let HUB = null;
+try { HUB = JSON.parse(sessionStorage.getItem('susurin_stock_hub') || 'null'); } catch (e) {}
+function setHub(h) { HUB = h; try { h ? sessionStorage.setItem('susurin_stock_hub', JSON.stringify(h)) : sessionStorage.removeItem('susurin_stock_hub'); } catch (e) {} }
+let pin = HUB ? HUB.pin : store.get('pin', ''), DB = {items: [], moves: [], staff: []};
 let tab = 'home', query = '', cat = '', filter = '';
 let cart = {type: 'out', lines: [], reqId: uid()};
 let counts = store.get('counts', {lines: {}, reqId: uid()});
@@ -255,7 +259,7 @@ async function call(action, data) {
       res = await r.json();
     }
     if (!res.ok) throw new Error(res.error);
-    if (['bill', 'admin', 'public', 'request', 'notifyReturn', 'sig'].includes(action)) return res.data;
+    if (['bill', 'admin', 'public', 'request', 'notifyReturn', 'sig', 'sso'].includes(action)) return res.data;
     if (action === 'images' || action === 'photo') PHOTOS = res.data; else DB = res.data;
     applyPhotos();
     return true;
@@ -282,7 +286,7 @@ function login() {
       store.set('api', u);
     }
     pin = $('#lpin').value.trim();
-    if (await start()) { store.set('pin', pin); close_(); }
+    if (await start()) { setHub(null); store.set('pin', pin); close_(); }
   };
 }
 
@@ -409,7 +413,8 @@ function openOrg() {
   if (/^https?:\/\//i.test(u)) return window.open(u, '_blank', 'noopener');
   toast('ยังไม่ได้ตั้งลิงก์ ให้ผู้ดูแลระบบตั้งค่าก่อน'); adminLogin();
 }
-function adminLogin() {
+async function adminLogin() {
+  if (HUB && HUB.role === 'admin') { const res = await call('admin', {op: 'login'}); if (res) adminPanel({}, res); return; }
   modal('<h2>⚙️ ผู้ดูแลระบบ</h2><label>ชื่อผู้ใช้</label><input id="au" autocomplete="username" autocapitalize="off"><label>รหัสผ่าน</label><input id="ap" type="password" autocomplete="current-password"><p style="margin-top:12px"><button class="pri" style="width:100%" id="ago">เข้าสู่ระบบ</button></p>');
   $('#ago').onclick = async () => {
     const who = {user: $('#au').value.trim(), pass: $('#ap').value};
@@ -421,7 +426,7 @@ function adminPanel(who, res) {
   modal('<h2>⚙️ ตั้งค่าระบบ</h2>' + (res.temp ? '<p><span class="badge low">กำลังใช้รหัสชั่วคราว ควรเปลี่ยน</span></p>' : '') +
     '<label>ลิงก์เว็บงานอำนวยการ</label><input id="aurl" type="url" placeholder="https://..." value="' + esc(res.orgUrl) + '">' +
     '<label>อีเมลแจ้งเมื่อมีคำขอใหม่ (เว้นว่างถ้าไม่ต้องการ)</label><input id="amail" type="email" value="' + esc(res.notify || '') + '">' +
-    '<label>รหัสผ่านใหม่ (เว้นว่างถ้าไม่เปลี่ยน)</label><input id="an1" type="password" autocomplete="new-password"><label>ยืนยันรหัสผ่านใหม่</label><input id="an2" type="password" autocomplete="new-password">' +
+    (res.hub ? '<input id="an1" type="hidden"><input id="an2" type="hidden">' : '<label>รหัสผ่านใหม่ (เว้นว่างถ้าไม่เปลี่ยน)</label><input id="an1" type="password" autocomplete="new-password"><label>ยืนยันรหัสผ่านใหม่</label><input id="an2" type="password" autocomplete="new-password">') +
     '<p style="margin-top:12px"><button class="pri" style="width:100%" id="asave">💾 บันทึก</button></p><p style="margin-top:8px"><button class="logout" id="alogout">🚪 ออกจากระบบ</button></p>');
   $('#alogout').onclick = logout;
   $('#asave').onclick = async () => {
@@ -989,7 +994,7 @@ function copyPublic() {
   const show = () => modal('<h2>🔗 ลิงก์สาธารณะ</h2><input value="' + esc(u) + '" readonly onfocus="this.select()">');
   navigator.clipboard ? navigator.clipboard.writeText(u).then(() => toast('คัดลอกลิงก์แล้ว'), show) : show();
 }
-function logout() { if (!confirm('ออกจากระบบบนเครื่องนี้?')) return; pin = ''; store.set('pin', ''); DB = {items: [], moves: [], staff: []}; cart = {type: 'out', lines: [], reqId: uid()}; cartQ = ''; showPublic(); }
+function logout() { if (!confirm('ออกจากระบบบนเครื่องนี้?')) return; pin = ''; if (HUB) setHub(null); else store.set('pin', ''); DB = {items: [], moves: [], staff: []}; cart = {type: 'out', lines: [], reqId: uid()}; cartQ = ''; showPublic(); }
 
 /* ---------- หน้าแรก: สถิติ ---------- */
 function home() {
@@ -1290,7 +1295,18 @@ async function notifyReturn(code) {
 
 /* ---------- เริ่มต้น ---------- */
 if (NOCAM) $('#hscan').textContent = '🔎 ค้นหาบาร์โค้ด';
-if (/[?&]public/.test(location.search) && (inApps || apiUrl())) showPublic();
+const SSO = location.hash.match(/^#sso=([\w.=-]+)(?:&go=(\w+))?/);
+if (SSO) {
+  history.replaceState(null, '', location.pathname + location.search);
+  pubMode = false; pin = ''; setHub(null);
+  call('sso', {t: SSO[1]}).then(r => {
+    if (!r) { render(); return login(); }
+    setHub(r); pin = r.pin;
+    if (['requests', 'items', 'tools', 'report'].includes(SSO[2])) tab = SSO[2];
+    render(); start();
+  });
+}
+else if (/[?&]public/.test(location.search) && (inApps || apiUrl())) showPublic();
 else if (pin && (inApps || apiUrl())) { render(); start(); }
 else if (inApps || apiUrl()) showPublic();
 else { render(); login(); }
