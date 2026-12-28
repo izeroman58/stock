@@ -229,7 +229,7 @@ nav .brand,nav .ico,.d-only{display:none}
 <script defer src="https://cdn.jsdelivr.net/npm/jsbarcode@3.12.3/dist/JsBarcode.all.min.js"></script>
 <script src="config.js"></script>
 <script>
-const APP_VERSION = '2.6.0'; // เพิ่มเลขนี้ทุกครั้งที่อัปเดต
+const APP_VERSION = '2.7.0'; // เพิ่มเลขนี้ทุกครั้งที่อัปเดต
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = {
@@ -727,8 +727,9 @@ function cartView() {
       return '<tr><td>' + (k + 1) + '</td><td>' + esc(l.name) + '</td><td><input type="number" min="0" step="any" inputmode="decimal" data-q="' + k + '" value="' + l.qty + '" aria-label="จำนวน"></td><td>' + esc(i.unit) + '</td><td>' + (isIn ? '<input type="number" min="0" step="any" data-p="' + k + '" value="' + l.price + '" aria-label="ราคา/หน่วย">' : (i.track === false ? '-' : i.stock)) + '</td><td><button data-del="' + k + '" aria-label="ลบ">✕</button></td></tr>'; }).join('') || '<tr><td colspan="6" class="sub">ยังไม่มีรายการ ค้นหาหรือสแกนเพื่อเพิ่ม</td></tr>') + '</table>' +
     '<div class="card" style="margin-top:10px">' + f('date', 'วันที่', 'date') +
     (isIn ? f('party', 'ร้านค้า / รับจาก') + f('doc', 'เลขที่บิล / เอกสาร') + f('note', 'หมายเหตุ')
-          : f('party', 'ผู้เบิก', 'text', 'list="staff"') + f('note', 'ใช้งาน / สถานที่') + '<p class="sub">เลขที่ใบเบิก: ออกอัตโนมัติ</p>') + staffList() +
-    '<p style="margin-top:12px"><button class="pri" style="width:100%" id="save"' + (cart.lines.length ? '' : ' disabled') + '>💾 บันทึก' + (isIn ? 'รับเข้า' : 'การเบิก') + '</button></p></div></section></div>';
+          : f('party', 'ผู้เบิก', 'text', 'list="staff"') + f('note', 'ใช้งาน / สถานที่') + '<p class="sub">เลขที่ออกอัตโนมัติ · วันที่ใช้กับการจ่ายทันทีเท่านั้น</p>') + staffList() +
+    (isIn ? '' : '<p style="margin-top:12px"><button class="pri" style="width:100%" id="queue"' + (cart.lines.length ? '' : ' disabled') + '>📨 ส่งให้จัดของ</button></p><p class="sub">ไปอยู่ช่อง "รอจัดของ" ยังไม่ตัดสต๊อก จนกว่าผู้รับเซ็นรับ</p>') +
+    '<p style="margin-top:12px"><button class="' + (isIn ? 'pri' : 'out') + '" style="width:100%" id="save"' + (cart.lines.length ? '' : ' disabled') + '>' + (isIn ? '💾 บันทึกรับเข้า' : '⚡ จ่ายทันที ตัดสต๊อกเลย') + '</button></p></div></section></div>';
   const swap = t => { if (t !== cart.type) { closeScan(); cartQ = ''; pickTop = 0; cart = {type: t, lines: [], reqId: uid()}; render(); } };
   if (isIn) $('#bill').onclick = billScan;
   $('#tin').onclick = () => swap('in'); $('#tout').onclick = () => swap('out');
@@ -747,7 +748,17 @@ function cartView() {
   $('#view').querySelectorAll('[data-p]').forEach(x => x.oninput = () => cart.lines[x.dataset.p].price = x.value);
   $('#view').querySelectorAll('[data-m]').forEach(x => x.oninput = () => m[x.dataset.m] = x.value);
   $('#view').querySelectorAll('[data-del]').forEach(x => x.onclick = () => { cart.lines.splice(x.dataset.del, 1); render(); });
+  if (!isIn) $('#queue').onclick = async () => { // เข้าคิวรอจัดของ เหมือนคำขอจากหน้าสาธารณะ
+    if (!m.party.trim() || !m.note.trim()) return toast('กรอกผู้เบิกและงานที่ใช้');
+    if (cart.lines.some(l => !(Number(l.qty) > 0))) return toast('จำนวนต้องมากกว่า 0');
+    const res = await call('request', {who: m.party, job: m.note, lines: cart.lines.map(l => ({k: 'm', name: l.name, qty: l.qty})), reqId: cart.reqId, v: 2});
+    if (!res) return;
+    cart = {type: 'out', lines: [], reqId: uid()}; reqSeg = 'open';
+    await start(); go('requests');
+    modal('<h2>ส่งให้จัดของแล้ว 📨</h2><p>เลขที่คำขอ <b>' + esc(res.no) + '</b></p><p class="sub">ยังไม่ตัดสต๊อก เมื่อจัดของเสร็จ แตะใบนี้ในช่อง "รอจัดของ" ให้ผู้รับเซ็น แล้วกดจ่ายของ</p>');
+  };
   $('#save').onclick = async () => {
+    if (!isIn && !confirm('จ่ายทันทีและตัดสต๊อกเลย โดยไม่ผ่านช่องรอจัดของ?')) return;
     const sent = Object.assign({type: cart.type, lines: cart.lines, reqId: cart.reqId}, m);
     if (await call('tx', sent)) {
       if (sent.type === 'out') sent.doc = DB.doc;
@@ -1350,7 +1361,7 @@ function requestsView() {
   if (!loaded) body = '<div class="card">' + (fails ? 'โหลดข้อมูลไม่สำเร็จ กด "ลองใหม่" ด้านบน' : '⏳ กำลังโหลดข้อมูล...') + '</div>';
   else if (reqSeg === 'done') body = done.length ? grid(done.slice(0, 100).map(slipCard)) : '<div class="card">ยังไม่มีใบเบิกหรือใบยืม</div>';
   else if (reqSeg === 'all') body = all.length ? grid(all.map(reqCard)) : '<div class="card">ยังไม่มีคำขอที่ส่งเข้ามา</div>';
-  else body = open.length ? grid(open.map(reqCard)) : '<div class="card">ไม่มีคำขอรอจัดของ 🎉<p class="sub">ใบที่เจ้าหน้าที่กดเบิกเองจะตัดสต๊อกทันที จึงอยู่ในช่อง "จ่ายแล้ว"</p></div>' + (done.length ? '<h2>จ่ายแล้วล่าสุด</h2>' + grid(done.slice(0, 5).map(slipCard)) : '');
+  else body = open.length ? grid(open.map(reqCard)) : '<div class="card">ไม่มีคำขอรอจัดของ 🎉<p class="sub">ใบที่เลือก "จ่ายทันที" จะตัดสต๊อกเลย จึงอยู่ในช่อง "จ่ายแล้ว"</p></div>' + (done.length ? '<h2>จ่ายแล้วล่าสุด</h2>' + grid(done.slice(0, 5).map(slipCard)) : '');
   $('#view').innerHTML = '<h2>📨 คำขอเบิก/ยืม</h2><div class="seg">' + seg('open', 'รอจัดของ', open.length) + seg('all', 'คำขอทั้งหมด', all.length) + seg('done', 'จ่ายแล้ว', done.length) + '</div>' + body;
   $('#view').querySelectorAll('[data-seg]').forEach(b => b.onclick = () => { reqSeg = b.dataset.seg; render(); });
   $('#view').querySelectorAll('[data-no]').forEach(c => c.onclick = () => openReq(c.dataset.no));
