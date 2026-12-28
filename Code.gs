@@ -109,51 +109,109 @@ function doPost(e) {
 /** ทางเข้าเดียวจากหน้าเว็บ ทุกคำสั่งต้องมี PIN */
 function api(pin, action, data) {
   try {
-    if (action === 'public') return { ok: true, data: public_() };
+    if (action === 'public') return { ok: true, data: sync_('pub', public_, data || {}) };
     if (action === 'request' || action === 'notifyReturn') return publicWrite_(action, data || {});
     if (action === 'sso') return { ok: true, data: hubOpen_((data || {}).t) };
     if (action === 'hubSummary') { hubTicket_((data || {}).t, 'stock', 'summary'); return { ok: true, data: hubSummary_() }; }
     const who = checkPin_(pin);
     if (who.role === 'view' && ['sig', 'load', 'images'].indexOf(action) < 0) throw new Error('บัญชีนี้มีสิทธิ์ดูข้อมูลอย่างเดียว');
     if (action === 'sig') return { ok: true, data: sig_(data.no) };
-    if (action === 'load') return { ok: true, data: load_() };
+    if (action === 'load') return { ok: true, data: sync_('load', load_, Object.assign({ noImg: !(data && data.v === 2) }, data)) };
     if (action === 'images') return { ok: true, data: images_() };
     if (action === 'bill') return { ok: true, data: bill_(data) };
     if (action === 'photo') {
-      const l = LockService.getScriptLock();
-      l.waitLock(20000);
-      try { photo_(data); SpreadsheetApp.flush(); return { ok: true, data: images_() }; }
-      finally { l.releaseLock(); }
+      const l = lock_();
+      try { photo_(data); SpreadsheetApp.flush(); }
+      finally { imgBump_(); l.releaseLock(); }
+      return { ok: true, data: images_() };
     }
     if (action === 'admin') {
-      const l = LockService.getScriptLock();
-      l.waitLock(20000);
+      const l = lock_();
       try { return { ok: true, data: who.role === 'admin' ? hubAdmin_(data) : admin_(data) }; }
-      finally { l.releaseLock(); }
+      finally { bump_(); l.releaseLock(); }
     }
     const fn = { tx: tx_, count: count_, saveItem: saveItem_, setCat: setCat_,
       toolSave: toolSave_, loan: loan_, giveback: giveback_, fulfill: fulfill_, reqState: reqState_ }[action];
     if (!fn) throw new Error('ไม่รู้จักคำสั่ง');
-    const lock = LockService.getScriptLock();
-    lock.waitLock(20000);
+    const lock = lock_();
+    let doc = '';
     try {
       const cache = CacheService.getScriptCache();
       const key = data.reqId ? 'req_' + data.reqId : null;
-      let doc = key ? cache.get(key) : null;
+      doc = key ? cache.get(key) : null;
       if (!doc) { // กันกดบันทึกซ้ำ
-        doc = fn(data) || '1';
-        SpreadsheetApp.flush();
-        if (key) cache.put(key, doc, 21600);
+        try {
+          doc = fn(data) || '1';
+          SpreadsheetApp.flush();
+          if (key) cache.put(key, doc, 21600);
+        } finally { bump_(); }
       }
-      const all = load_();
-      all.doc = doc === '1' ? '' : doc;
-      return { ok: true, data: all };
     } finally {
       lock.releaseLock();
     }
+    const all = sync_('load', load_, { noImg: true }); // อ่านข้อมูลหลังปล่อยคิว คนอื่นไม่ต้องรอ
+    all.doc = doc === '1' ? '' : doc;
+    return { ok: true, data: all };
   } catch (err) {
     return { ok: false, error: err.message };
   }
+}
+
+/** รอคิวบันทึก ทีละคน */
+function lock_() {
+  const l = LockService.getScriptLock();
+  if (!l.tryLock(25000)) throw new Error('มีผู้อื่นกำลังบันทึกอยู่ กรุณาลองอีกครั้ง');
+  return l;
+}
+
+/* ---------- แคชข้อมูลที่อ่านจากชีต ----------
+ * บันทึกผ่านระบบ = แคชเก่าถูกทิ้งทันที / แก้ในชีตโดยตรง = เห็นภายใน 2 นาที หรือกดปุ่มโหลดใหม่ */
+const CACHE_SEC = 120;
+function bump_() { CacheService.getScriptCache().put('gen', Utilities.getUuid(), 21600); }
+function imgBump_() { PropertiesService.getScriptProperties().setProperty('IMGREV', Utilities.getUuid()); bump_(); }
+
+/** คืน {rev, text()} โดย rev เปลี่ยนเมื่อข้อมูลเปลี่ยน */
+function cached_(kind, build, fresh) {
+  const cache = CacheService.getScriptCache();
+  let gen = cache.get('gen');
+  if (!gen) { gen = Utilities.getUuid(); cache.put('gen', gen, 21600); }
+  const key = 'd_' + gen + '_' + kind;
+  const make = () => {
+    const text = JSON.stringify(build());
+    const rev = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, text, Utilities.Charset.UTF_8));
+    const parts = {}, size = 30000; // แคชรับได้ช่องละ 100KB อักษรไทย 1 ตัวใช้ 3 ไบต์
+    let n = 0;
+    for (let i = 0, to; i < text.length; i = to) {
+      to = Math.min(text.length, i + size);
+      if (/[\uD800-\uDBFF]/.test(text[to - 1])) to++; // ไม่ตัดกลางอีโมจิ
+      parts[key + '_' + rev + '_' + (n++)] = text.slice(i, to);
+    }
+    try {
+      if (n <= 60) { cache.putAll(parts, CACHE_SEC + 30); cache.put(key, n + '|' + rev, CACHE_SEC); }
+    } catch (e) { Logger.log(e); } // แคชไม่ได้ก็ยังทำงานต่อได้
+    return { rev: rev, text: () => text };
+  };
+  const head = fresh ? null : cache.get(key);
+  if (!head) return make();
+  const cut = head.indexOf('|'), n = Number(head.slice(0, cut)), rev = head.slice(cut + 1);
+  return { rev: rev, text: () => {
+    const keys = [];
+    for (let i = 0; i < n; i++) keys.push(key + '_' + rev + '_' + i);
+    const got = cache.getAll(keys);
+    return keys.every(k => got[k] != null) ? keys.map(k => got[k]).join('') : make().text();
+  } };
+}
+
+/** ส่งเฉพาะที่เปลี่ยน: rev ตรงกันตอบสั้น ๆ รูปส่งเมื่อรูปเปลี่ยนเท่านั้น */
+function sync_(kind, build, d) {
+  const c = cached_(kind, build, d.fresh === true);
+  const out = d.v === 2 && d.rev && d.rev === c.rev ? { same: true } : JSON.parse(c.text());
+  out.rev = c.rev;
+  if (d.noImg) return out;
+  const img = PropertiesService.getScriptProperties().getProperty('IMGREV') || '0';
+  if (d.v !== 2 || d.fresh === true || d.img !== img) out.images = images_();
+  out.imgRev = img;
+  return out;
 }
 
 function checkPin_(pin) {
@@ -192,23 +250,28 @@ function lastRow_(sh) {
 
 function rows_(name, width) {
   const sh = sheet_(name);
-  const last = lastRow_(sh);
+  const last = sh.getLastRow();
   if (last < 2) return [];
-  const w = Math.min(width, sh.getMaxColumns());
-  return sh.getRange(2, 1, last - 1, w).getValues();
+  const v = sh.getRange(2, 1, last - 1, Math.min(width, sh.getMaxColumns())).getValues();
+  while (v.length && !String(v[v.length - 1][1]).trim()) v.pop(); // ตัดแถวท้ายที่มีแต่สูตร
+  return v;
 }
 
 /** คืนวันที่เป็น yyyy-mm-dd (ค.ศ.) รองรับชีตที่พิมพ์ปีเป็น พ.ศ. */
+let TZ_ = '';
+const ISO_ = {}; // วันเดียวกันแปลงครั้งเดียว
 function iso_(d) {
   if (!(d instanceof Date)) return '';
-  const tz = SpreadsheetApp.getActive().getSpreadsheetTimeZone();
-  const s = Utilities.formatDate(d, tz, 'yyyy-MM-dd');
+  const k = d.getTime();
+  if (ISO_[k]) return ISO_[k];
+  TZ_ = TZ_ || SpreadsheetApp.getActive().getSpreadsheetTimeZone();
+  const s = Utilities.formatDate(d, TZ_, 'yyyy-MM-dd');
   const y = Number(s.slice(0, 4));
-  return (y > 2400 ? y - 543 : y) + s.slice(4);
+  return ISO_[k] = (y > 2400 ? y - 543 : y) + s.slice(4);
 }
 
-function load_() {
-  const items = rows_(SH.items, COL_TRACK)
+function items_() {
+  return rows_(SH.items, COL_TRACK)
     .filter(r => String(r[1]).trim())
     .map(r => ({
       name: String(r[1]), unit: String(r[2] || ''), stock: Number(r[3]) || 0,
@@ -216,6 +279,9 @@ function load_() {
       max: r[7] === '' ? null : Number(r[7]), min: r[8] === '' ? null : Number(r[8]),
       code: String(r[10] || ''), track: String(r[11] || '').trim() !== 'ไม่'
     }));
+}
+
+function moves_() {
   const rcv = rows_(SH.rcv, 11).filter(r => String(r[1]).trim()).map(r => ({
     t: 'in', date: iso_(r[0]), name: String(r[1]), qty: Number(r[2]) || 0,
     price: Number(r[4]) || 0, party: String(r[6] || ''),
@@ -226,12 +292,17 @@ function load_() {
     price: Number(r[3]) || 0, party: String(r[7] || ''),
     doc: String(r[6] || ''), note: String(r[5] || '')
   }));
+  return rcv.concat(iss);
+}
+
+function load_() {
   const staffSheet = SpreadsheetApp.getActive().getSheetByName(SH.staff);
   const staff = staffSheet && staffSheet.getLastRow() > 1
     ? staffSheet.getRange(2, 2, staffSheet.getLastRow() - 1, 1).getValues()
         .map(r => String(r[0]).trim()).filter(String)
     : [];
-  return { items: items, moves: rcv.concat(iss), staff: staff, settings: settings_(), tools: tools_(), loans: loans_(), requests: requests_() };
+  const loans = loans_();
+  return { items: items_(), moves: moves_(), staff: staff, settings: settings_(), tools: tools_(loans), loans: loans, requests: requests_() };
 }
 
 /* ---------- เขียนข้อมูล ---------- */
@@ -260,18 +331,12 @@ function toDate_(iso, buddhist) {
 
 function writeReceive_(lines, m) {
   const sh = sheet_(SH.rcv);
-  let row = lastRow_(sh) + 1;
-  ensureRows_(sh, row + lines.length);
-  lines.forEach(l => {
-    sh.getRange(row, 1, 1, 3).setValues([[toDate_(m.date, true), l.name, l.qty]]);
-    sh.getRange(row, 4).setFormula("=IFERROR(VLOOKUP(B" + row + ",'" + SH.items + "'!B:C,2,FALSE),\"\")");
-    sh.getRange(row, 5).setValue(l.price);
-    sh.getRange(row, 6).setFormula('=C' + row + '*E' + row);
-    sh.getRange(row, 7).setValue(safe_(m.party));
-    sh.getRange(row, 9).setValue(safe_(m.doc));
-    sh.getRange(row, 11).setValue(safe_(m.note));
-    row++;
-  });
+  const row = lastRow_(sh) + 1, n = lines.length;
+  ensureRows_(sh, row + n);
+  sh.getRange(row, 1, n, 7).setValues(lines.map((l, i) => [toDate_(m.date, true), l.name, l.qty,
+    "=IFERROR(VLOOKUP(B" + (row + i) + ",'" + SH.items + "'!B:C,2,FALSE),\"\")", l.price, '=C' + (row + i) + '*E' + (row + i), safe_(m.party)]));
+  sh.getRange(row, 9, n, 1).setValues(lines.map(() => [safe_(m.doc)]));
+  sh.getRange(row, 11, n, 1).setValues(lines.map(() => [safe_(m.note)]));
 }
 
 function writeIssue_(lines, m) {
@@ -295,7 +360,7 @@ function tx_(d) {
   if (d.type !== 'in' && d.type !== 'out') throw new Error('ประเภทรายการไม่ถูกต้อง');
   if (!d.lines || !d.lines.length) throw new Error('ยังไม่มีรายการ');
   if (!String(d.party || '').trim() && d.type === 'out') throw new Error('กรุณาระบุผู้เบิก');
-  const db = load_();
+  const db = { items: items_(), moves: moves_() };
   const stock = {}, track = {};
   db.items.forEach(i => { stock[i.name] = i.stock; track[i.name] = i.track; });
   const lines = d.lines.map(l => {
@@ -318,7 +383,7 @@ function tx_(d) {
 function count_(d) {
   if (!String(d.who || '').trim()) throw new Error('กรุณาระบุผู้นับ');
   if (!d.lines || !d.lines.length) throw new Error('ยังไม่มีรายการนับ');
-  const db = load_();
+  const db = { items: items_(), moves: moves_() };
   const byName = {};
   db.items.forEach(i => byName[i.name] = i);
   const up = [], down = [], log = [];
@@ -361,7 +426,7 @@ function saveItem_(d) {
   const sh = sheet_(SH.items);
   const name = String(d.name || '').trim();
   if (!d.orig && (!name || /^[=+\-@]/.test(name))) throw new Error('กรุณาตั้งชื่อวัสดุให้ขึ้นต้นด้วยตัวอักษรหรือตัวเลข');
-  const items = load_().items;
+  const items = items_();
   if (d.track === true && (d.min === '' || d.min == null)) throw new Error('กรุณาระบุขั้นต่ำที่ควรมีในสต๊อก');
   const code = String(d.code || '').trim();
   const target = d.orig || name;
@@ -465,7 +530,7 @@ function images_() {
 }
 
 function photo_(d) {
-  if (!load_().items.some(i => i.name === d.name) && !tools_().some(t => t.code === d.name)) throw new Error('ไม่พบวัสดุ');
+  if (!items_().some(i => i.name === d.name) && !tools_().some(t => t.code === d.name)) throw new Error('ไม่พบวัสดุ');
   const img = String(d.img || '');
   if (img && (!/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(img) || img.length > 49000)) {
     throw new Error('รูปไม่ถูกต้องหรือใหญ่เกินไป');
@@ -577,9 +642,9 @@ function loans_() {
   }));
 }
 
-function tools_() {
+function tools_(loans) {
   const open = {};
-  loans_().forEach(l => { if (l.type === 'ยืม' && !l.back) open[l.code] = l; });
+  (loans || loans_()).forEach(l => { if (l.type === 'ยืม' && !l.back) open[l.code] = l; });
   return table_(SH.tools, 6).filter(r => r[0]).map(r => {
     const code = String(r[0]), l = open[code];
     return { code: code, name: String(r[1]), cat: String(r[2]), start: day_(r[3]), status: String(r[4] || 'ว่าง'),
@@ -729,7 +794,7 @@ function fulfill_(d) {
   const q = requests_().find(x => x.no === d.no);
   if (!q) throw new Error('ไม่พบคำขอ');
   if (q.status === 'เสร็จสิ้น' || q.status === 'ยกเลิก') throw new Error('คำขอนี้ปิดแล้ว');
-  const db = load_(), mats = [], codes = [], stock = {};
+  const db = { items: items_(), moves: moves_() }, mats = [], codes = [], stock = {};
   db.items.forEach(i => stock[i.name] = i);
   (d.lines || []).forEach(x => {
     const l = q.lines[x.idx], qty = Number(x.qty);
@@ -766,7 +831,7 @@ function public_() {
   const tools = tools_().filter(t => t.status !== 'เลิกใช้').map(t => ({ code: t.code, name: t.name, cat: t.cat, status: t.status, holder: t.holder, job: t.job, due: t.due }));
   const reqs = requests_().slice(-30).reverse().map(q => ({ no: q.no, date: q.date, who: q.who, job: q.job, status: q.status, buy: q.buy,
     lines: q.lines.map(l => ({ name: l.name, qty: l.qty, unit: l.unit, done: l.done })) }));
-  return { items: items, tools: tools, requests: reqs, images: images_() };
+  return { items: items, tools: tools, requests: reqs };
 }
 
 function notifyMail_() {
@@ -775,24 +840,26 @@ function notifyMail_() {
 }
 
 function publicWrite_(action, d) {
-  const cache = CacheService.getScriptCache(), lock = LockService.getScriptLock();
-  lock.waitLock(20000);
+  const cache = CacheService.getScriptCache(), lock = lock_();
+  const pub = () => sync_('pub', public_, { noImg: d.v === 2 });
   let no = '';
   try {
     const key = d.reqId ? 'pub_' + String(d.reqId).slice(0, 40) : null, done = key ? cache.get(key) : null;
-    if (done) return { ok: true, data: { no: done, pub: public_() } };
+    if (done) return { ok: true, data: { no: done, pub: pub() } };
     const n = Number(cache.get('pubw') || 0);
     if (n >= 30) throw new Error('มีการส่งคำขอถี่เกินไป กรุณารอ 10 นาที');
-    if (action === 'request') no = request_(d);
-    else {
-      const row = toolRow_(String(d.code || '')), sh = sheet_(SH.tools);
-      if (sh.getRange(row, 5).getValue() !== 'ถูกยืม') throw new Error('เครื่องมือนี้ไม่ได้อยู่ระหว่างการยืม');
-      sh.getRange(row, 5).setValue('รอตรวจรับ');
-      no = String(d.code);
-    }
+    try {
+      if (action === 'request') no = request_(d);
+      else {
+        const row = toolRow_(String(d.code || '')), sh = sheet_(SH.tools);
+        if (sh.getRange(row, 5).getValue() !== 'ถูกยืม') throw new Error('เครื่องมือนี้ไม่ได้อยู่ระหว่างการยืม');
+        sh.getRange(row, 5).setValue('รอตรวจรับ');
+        no = String(d.code);
+      }
+      SpreadsheetApp.flush();
+    } finally { bump_(); }
     cache.put('pubw', String(n + 1), 600);
     if (key) cache.put(key, no, 21600);
-    SpreadsheetApp.flush();
   } finally { lock.releaseLock(); }
   const to = notifyMail_();
   if (to) {
@@ -802,7 +869,7 @@ function publicWrite_(action, d) {
         '\n\nเปิดระบบคลังวัสดุเพื่อดำเนินการ');
     } catch (e) { Logger.log(e); }
   }
-  return { ok: true, data: { no: no, pub: public_() } };
+  return { ok: true, data: { no: no, pub: pub() } };
 }
 
 /* ======================================================================
@@ -852,7 +919,7 @@ function hubOpen_(ticket) {
 }
 
 function hubSummary_() {
-  const today = today_(), db = load_();
+  const today = today_(), db = JSON.parse(cached_('load', load_).text());
   const reqs = db.requests.filter(q => q.status !== 'เสร็จสิ้น' && q.status !== 'ยกเลิก');
   const buy = db.requests.filter(q => q.status !== 'ยกเลิก' && (q.buy === 'รอหัวหน้าแผนก' || q.buy === 'รอหัวหน้างาน'));
   const low = db.items.filter(i => i.track && (i.stock <= 0 || (i.min !== null && i.stock <= i.min)));

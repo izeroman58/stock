@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
-<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;800&family=Mali:wght@500;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;800&family=Mali:wght@500;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 @font-face{font-family:'SarabunOfficial';font-weight:400;src:local('TH Sarabun New'),local('THSarabunNew'),url('https://cdn.jsdelivr.net/npm/font-th-sarabun-new@1.0.0/fonts/THSarabunNew-webfont.woff') format('woff')}
 @font-face{font-family:'SarabunOfficial';font-weight:700;src:local('TH Sarabun New Bold'),local('THSarabunNew-Bold'),url('https://cdn.jsdelivr.net/npm/font-th-sarabun-new@1.0.0/fonts/THSarabunNew_bold-webfont.woff') format('woff')}
@@ -91,7 +91,7 @@ h2{font-size:18px;margin:14px 0 8px}
 input[type=range]{width:100%;padding:0}
 @media print{
   body{background:#fff}
-  header,nav,.noprint,#toast,#busy,.modal,#scanner{display:none!important}
+  header,nav,.noprint,#sync,#askbar,#toast,#busy,.modal,#scanner{display:none!important}
   #app{padding:0;max-width:none}#paperwrap{overflow:visible;margin:0}
   #paper,#paper.wide{border:0;width:auto;padding:0;zoom:1!important}
   #paper.sheets{width:210mm}.lbpage{margin:0}.labgrid{margin:0!important}
@@ -162,6 +162,12 @@ button.logout{width:100%;background:#fff;border:1.5px solid #e5a5ad;color:#a3213
 /* ---------- เลขเวอร์ชัน ---------- */
 nav .ver{position:absolute;right:6px;top:-17px;font-size:10px;color:var(--mute);opacity:.6;pointer-events:none}
 nav .brand,nav .ico,.d-only{display:none}
+/* ---------- สถานะการเชื่อมต่อ ---------- */
+#sync.load{position:fixed;left:0;top:0;height:3px;width:100%;z-index:25;background:linear-gradient(90deg,transparent,#ff6a00,transparent);background-size:50% 100%;animation:slide 1s linear infinite}
+#sync.err{display:flex;align-items:center;gap:8px;background:var(--lemon);color:var(--lemon-ink);border-radius:12px;padding:4px 4px 4px 12px;margin-bottom:8px;font-size:13px}#sync.err span{flex:1}#sync.err button{min-height:36px;padding:4px 12px;background:#fff}
+@keyframes slide{from{background-position:-100% 0}to{background-position:200% 0}}
+.still,.still *{animation:none!important}
+#askbar{position:fixed;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:560px;margin:auto;z-index:6;background:#ff6a00;color:#fff;box-shadow:0 6px 20px #0003}
 /* ---------- จอคอมพิวเตอร์ ---------- */
 @media screen and (min-width:900px) and (min-height:500px){
   body{padding-left:184px}
@@ -210,6 +216,7 @@ nav .brand,nav .ico,.d-only{display:none}
     <div class="acts d-only"><button onclick="startBill()">🧾 สแกนใบส่งของเติมสต๊อก</button><button onclick="toggleScan()" id="hscan">📷 สแกนบาร์โค้ด</button><button onclick="go('count')">📋 นับสต๊อก</button></div>
     <button onclick="adminLogin()" aria-label="ผู้ดูแลระบบ">⚙️</button><button onclick="refresh()" aria-label="โหลดข้อมูลใหม่">🔄</button>
   </header>
+  <div id="sync" class="noprint" role="status"></div>
   <div id="scanner"></div><main id="view"></main>
 </div>
 <nav class="noprint" id="nav"></nav>
@@ -218,11 +225,11 @@ nav .brand,nav .ico,.d-only{display:none}
 <div id="busy">🐣 กำลังทำงาน...</div>
 <div id="filetemp" style="display:none"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.9/html5-qrcode.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.12.3/dist/JsBarcode.all.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.9/html5-qrcode.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/jsbarcode@3.12.3/dist/JsBarcode.all.min.js"></script>
 <script src="config.js"></script>
 <script>
-const APP_VERSION = '2.5.0'; // เพิ่มเลขนี้ทุกครั้งที่อัปเดต
+const APP_VERSION = '2.6.0'; // เพิ่มเลขนี้ทุกครั้งที่อัปเดต
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = {
@@ -244,33 +251,138 @@ let cart = {type: 'out', lines: [], reqId: uid()};
 let counts = store.get('counts', {lines: {}, reqId: uid()});
 
 /* ---------- ติดต่อชีต ---------- */
-let PHOTOS = {};
-function applyPhotos() {
-  DB.items.forEach(i => { if (i.sheetImg === undefined) i.sheetImg = i.img; i.img = PHOTOS[i.name] || i.sheetImg; });
+let PHOTOS = {}, imgRev = '';
+function applyPhotos(list) {
+  (list || DB.items).forEach(i => { if (i.sheetImg === undefined) i.sheetImg = i.img; i.img = PHOTOS[i.name] || i.sheetImg; });
 }
-async function call(action, data) {
-  $('#busy').style.display = 'flex';
-  try {
-    let res;
-    if (inApps) {
-      res = await new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no).api(pin, action, data || {}));
-    } else {
-      const r = await fetch(apiUrl(), {method: 'POST', body: JSON.stringify({pin, action, data: data || {}})});
-      res = await r.json();
+
+/* ข้อมูลล่าสุดเก็บในเครื่อง เปิดครั้งต่อไปขึ้นทันทีแล้วค่อยอัปเดต */
+const idb = (() => {
+  let p;
+  const open = () => p = p || new Promise((ok, no) => { const r = indexedDB.open('susurin_stock', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  const run = async (mode, f) => { try { const d = await open(); return await new Promise((ok, no) => { const q = f(d.transaction('kv', mode).objectStore('kv')); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); } catch (e) {} };
+  return {get: k => Promise.race([run('readonly', s => s.get(k)), sleep(800)]), set: (k, v) => run('readwrite', s => s.put(v, k)), del: k => run('readwrite', s => s.delete(k))};
+})();
+function sleep(ms) { return new Promise(ok => setTimeout(ok, ms)); }
+
+const READS = ['load', 'images', 'public', 'sig'];
+let busyN = 0, writing = 0, writeSeq = 0, loaded = false, rawDb = '', rawPub = '';
+let oldImgs = false, lastPull = 0, lastOk = 0, fails = 0;
+async function send(action, data) {
+  if (inApps) return new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no).api(pin, action, data));
+  const c = new AbortController(), t = setTimeout(() => c.abort(), action === 'bill' ? 150000 : READS.includes(action) ? 30000 : 60000);
+  try { return await (await fetch(apiUrl(), {method: 'POST', body: JSON.stringify({pin, action, data}), signal: c.signal})).json(); }
+  finally { clearTimeout(t); }
+}
+/** เน็ตหลุดให้ลองใหม่เอง เฉพาะการอ่าน และการบันทึกที่มี reqId (เซิร์ฟเวอร์กันรายการซ้ำ) */
+async function attempt(action, data) {
+  for (let k = 0; ; k++) {
+    try { return await send(action, data); }
+    catch (e) {
+      if (k < 2 && navigator.onLine !== false && (READS.includes(action) || data.reqId)) { await sleep(700 * (k + 1) + Math.random() * 500); continue; }
+      const err = new Error(READS.includes(action) ? 'เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่' : data.reqId ? 'เน็ตไม่เสถียร ยังไม่ยืนยันว่าบันทึกแล้ว ตรวจรายการก่อนกดอีกครั้ง' : 'เชื่อมต่อไม่ได้ ตรวจรายการล่าสุดก่อนทำซ้ำ');
+      err.net = true; throw err;
     }
-    if (!res.ok) throw new Error(res.error);
-    if (['bill', 'admin', 'public', 'request', 'notifyReturn', 'sig', 'sso'].includes(action)) return res.data;
-    if (action === 'images' || action === 'photo') PHOTOS = res.data; else DB = res.data;
-    applyPhotos();
-    return true;
-  } catch (e) {
-    toast('⚠️ ' + (e instanceof TypeError && !inApps ? 'เชื่อมต่อไม่ได้ ตรวจลิงก์ และตั้งสิทธิ์เว็บแอปเป็น "ทุกคน"' : e.message || 'เชื่อมต่อไม่สำเร็จ'));
-    if (/PIN/.test(e.message) && !pubMode) login();
-    return false;
-  } finally { $('#busy').style.display = 'none'; }
+  }
 }
-async function start() { if (!await call('load')) return false; await call('images'); render(); return true; }
-async function refresh() { if (await start()) toast('อัปเดตข้อมูลแล้ว ✨'); }
+function setPhotos(map, rev) {
+  PHOTOS = map || {}; imgRev = rev || '';
+  if (rev) idb.set('img', {rev, map: PHOTOS});
+}
+/** quiet = อัปเดตเบื้องหลัง ไม่บังหน้าจอ */
+async function call(action, data, quiet) {
+  const read = READS.includes(action);
+  if (!quiet) { busyN++; $('#busy').style.display = 'flex'; }
+  if (!read) { writing++; writeSeq++; }
+  const seq = writeSeq;
+  try {
+    const res = await attempt(action, data || {});
+    if (!res.ok) throw new Error(res.error);
+    const d = res.data;
+    if (['bill', 'admin', 'public', 'request', 'notifyReturn', 'sig', 'sso'].includes(action)) return d;
+    if (action === 'images') setPhotos(d); else if (action === 'photo') setPhotos(d);
+    else {
+      if (read && seq !== writeSeq) return 'same'; // มีการบันทึกแทรก ข้อมูลชุดนี้เก่าแล้ว
+      if (d.images) setPhotos(d.images, d.imgRev);
+      delete d.images; delete d.imgRev;
+      loaded = true;
+      if (!d.same) {
+        const doc = d.doc; delete d.doc;
+        const text = JSON.stringify(d), same = text === rawDb;
+        if (!same) { DB = d; rawDb = text; if (!HUB) idb.set('db', {at: Date.now(), t: text}); }
+        DB.doc = doc;
+        applyPhotos();
+        return same ? 'same' : true;
+      }
+    }
+    applyPhotos();
+    return action === 'load' ? 'same' : true;
+  } catch (e) {
+    const badPin = /PIN|หมดเวลาการเข้าใช้งาน/.test(e.message) && !pubMode;
+    if (!quiet || badPin) toast('⚠️ ' + (e.message || 'เชื่อมต่อไม่สำเร็จ'));
+    if (badPin) { loaded = false; login(); }
+    return false;
+  } finally {
+    if (!read) writing--;
+    if (!quiet && !--busyN) $('#busy').style.display = 'none';
+  }
+}
+function syncBar(state) {
+  const b = $('#sync'); b.className = 'noprint ' + (state || ''); b.innerHTML = '';
+  if (state !== 'err') return;
+  b.innerHTML = '<span>⚠️ เชื่อมต่อไม่ได้' + (lastOk ? ' · ข้อมูลเมื่อ ' + new Date(lastOk).toLocaleTimeString('th-TH', {hour: '2-digit', minute: '2-digit'}) + ' น.' : '') + '</span><button>ลองใหม่</button>';
+  b.querySelector('button').onclick = () => { fails = 0; pubMode ? pullPublic(true) : start(true); };
+}
+function pulled(ok) { lastPull = Date.now(); if (ok) { lastOk = lastPull; fails = 0; } else fails++; syncBar(ok ? '' : 'err'); }
+
+async function start(quiet, fresh) {
+  lastPull = Date.now();
+  if (quiet) syncBar('load');
+  const before = loaded ? openReqs().length : -1;
+  const r = await call('load', {v: 2, rev: loaded && DB.rev || '', img: imgRev, fresh: !!fresh}, quiet);
+  pulled(r);
+  if (!r) { if (!pubMode && tab === 'requests' && !loaded) render(); return false; }
+  if (!DB.rev && !oldImgs) { oldImgs = true; await call('images', {}, quiet); } // Apps Script รุ่นก่อน 2.6 ส่งรูปแยก
+  if (pubMode) return true;
+  if (!quiet) render();
+  else if (r === true) { autoRender(); const n = openReqs().length; if (before >= 0 && n > before) toast('📨 มีคำขอใหม่ ' + (n - before) + ' ใบ'); }
+  return true;
+}
+async function refresh() { if (await start(false, true)) toast('อัปเดตข้อมูลแล้ว ✨'); }
+async function boot() { // แสดงข้อมูลล่าสุดในเครื่องก่อน แล้วอัปเดตเบื้องหลัง
+  await bootPhotos();
+  const c = HUB ? null : await idb.get('db');
+  if (c && !loaded) try { DB = JSON.parse(c.t); rawDb = c.t; lastOk = c.at; loaded = true; applyPhotos(); } catch (e) {}
+  if (pubMode) return;
+  render(); await start(loaded);
+}
+async function bootPhotos() { if (imgRev) return; const m = await idb.get('img'); if (m && !imgRev) { PHOTOS = m.map; imgRev = m.rev; } }
+
+/* อัปเดตเอง: เฉพาะตอนเปิดหน้าจออยู่ และไม่แทรกตอนกำลังพิมพ์หรือเปิดหน้าต่าง */
+let dirty = false, still = false;
+const LIVE = ['home', 'requests', 'tools', 'items', 'menu', 'do'];
+function autoRender() {
+  if (!(pubMode ? tab !== 'ask' : LIVE.includes(tab))) { dirty = false; return; }
+  const a = document.activeElement;
+  if ($('#modal').innerHTML || $('#scanner').innerHTML || (a && a.closest('#view') && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))) { dirty = true; return; }
+  const y = scrollY, x = [...document.querySelectorAll('#view .chips')].map(c => c.scrollLeft);
+  dirty = false; still = true; render(); still = false;
+  document.querySelectorAll('#view .chips').forEach((c, k) => c.scrollLeft = x[k] || 0);
+  scrollTo(0, y);
+}
+function pullNow(minAge) {
+  if (document.hidden || writing || busyN || !(pubMode || (loaded && pin)) || Date.now() - lastPull < minAge) return;
+  lastPull = Date.now();
+  pubMode ? pullPublic(true) : start(true);
+}
+setInterval(() => {
+  if (document.hidden) return;
+  if (dirty) autoRender();
+  const hot = pubMode ? pubTab === 'reqs' : tab === 'home' || tab === 'requests';
+  pullNow((hot ? 30000 : 90000) * Math.min(8, 2 ** fails));
+}, 5000);
+document.addEventListener('visibilitychange', () => pullNow(10000));
+addEventListener('online', () => pullNow(0));
 
 function login() {
   closeScan();
@@ -641,7 +753,7 @@ function cartView() {
       if (sent.type === 'out') sent.doc = DB.doc;
       cart = {type: cart.type, lines: [], reqId: uid()};
       toast('บันทึกเรียบร้อย 🎉'); render();
-      if (sent.type === 'out') modal('<h2>เบิกสำเร็จ 🎉</h2><button class="pri" style="width:100%" id="slip">🖨️ พิมพ์ใบเบิกวัสดุ</button>');
+      if (sent.type === 'out') modal('<h2>เบิกสำเร็จ 🎉</h2><p>ใบเบิกเลขที่ <b>' + esc(sent.doc) + '</b></p><p class="sub" style="margin-bottom:10px">ตัดสต๊อกแล้ว ไม่ต้องรอจัดของ ดูย้อนหลังได้ที่ คำขอเบิก/ยืม → จ่ายแล้ว</p><div class="two"><button class="pri" id="slip">🖨️ พิมพ์ใบเบิก</button><button onclick="close_();reqSeg=\'done\';go(\'requests\')">📄 ดูประวัติ</button></div>');
       if (sent.type === 'out') $('#slip').onclick = () => { close_(); rep.kind = 'slip'; rep.slip = sent; go('report'); };
     }
   };
@@ -965,8 +1077,9 @@ const myName = () => store.get('me', '');
 /* ---------- เมนู ---------- */
 const NAV = [['home', '🏠', 'หน้าแรก', ''], ['items', '🧰', 'วัสดุ', ''], ['do', '➕', 'ทำรายการ', 'fab'], ['tools', '🛠️', 'เครื่องมือ', ''], ['menu', '☰', 'เมนู', 'm-only'],
   ['cart', '🛒', 'เบิก / รับเข้า', 'd-only'], ['count', '📋', 'นับสต๊อก', 'd-only'], ['requests', '📨', 'คำขอเบิก/ยืม', 'd-only'], ['report', '🖨️', 'รายงาน', 'd-only']];
-function go(t) { if (t !== tab) closeScan(); tab = t; render(); scrollTo(0, 0); }
+function go(t) { if (t !== tab) closeScan(); tab = t; render(); scrollTo(0, 0); if (t === 'requests') pullNow(5000); }
 function render() {
+  $('#view').classList.toggle('still', still);
   if (pubMode) return renderPublic();
   document.body.classList.remove('pub');
   const n = openReqs().length, dot = k => n && (k === 'menu' || k === 'requests') ? '<em class="dot">' + n + '</em>' : '';
@@ -994,7 +1107,7 @@ function copyPublic() {
   const show = () => modal('<h2>🔗 ลิงก์สาธารณะ</h2><input value="' + esc(u) + '" readonly onfocus="this.select()">');
   navigator.clipboard ? navigator.clipboard.writeText(u).then(() => toast('คัดลอกลิงก์แล้ว'), show) : show();
 }
-function logout() { if (!confirm('ออกจากระบบบนเครื่องนี้?')) return; pin = ''; if (HUB) setHub(null); else store.set('pin', ''); DB = {items: [], moves: [], staff: []}; cart = {type: 'out', lines: [], reqId: uid()}; cartQ = ''; showPublic(); }
+function logout() { if (!confirm('ออกจากระบบบนเครื่องนี้?')) return; pin = ''; if (HUB) setHub(null); else store.set('pin', ''); DB = {items: [], moves: [], staff: []}; loaded = false; rawDb = ''; idb.del('db'); cart = {type: 'out', lines: [], reqId: uid()}; cartQ = ''; showPublic(); }
 
 /* ---------- หน้าแรก: สถิติ ---------- */
 function home() {
@@ -1028,7 +1141,7 @@ function home() {
   countUp();
 }
 function countUp() {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (still || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   document.querySelectorAll('#view [data-n].stat b, #view .stat b[data-n]').forEach(e => {
     const n = +e.dataset.n; let start;
     const step = t => { start = start || t; const k = Math.min(1, (t - start) / 700); e.textContent = Math.round(n * k); if (k < 1) requestAnimationFrame(step); };
@@ -1083,9 +1196,10 @@ function toolForm(t) {
     '<label>วันที่เริ่มใช้</label><input id="fs" type="date" value="' + esc(v.start) + '">' + (t ? '' : '<label>จำนวนชิ้น (ระบบออกรหัสแยกให้ทีละชิ้น)</label><input id="fq" type="number" min="1" max="50" value="1">') +
     (locked ? '' : '<label>สถานะ</label><select id="fst">' + ['ว่าง', 'รอซ่อม', 'เลิกใช้'].map(s => '<option' + (s === v.status ? ' selected' : '') + '>' + s + '</option>').join('') + '</select>') +
     '<label>หมายเหตุ / เลขครุภัณฑ์</label><input id="fo" value="' + esc(v.note) + '"><p style="margin-top:12px"><button class="pri" style="width:100%" id="fsave">💾 บันทึก</button></p>');
+  const rid = uid();
   $('#fsave').onclick = async () => {
     if (!val('fn')) return toast('กรุณาระบุชื่อเครื่องมือ');
-    if (await call('toolSave', {code: t && t.code, name: val('fn'), cat: val('fc'), start: val('fs'), note: val('fo'), qty: t ? 1 : val('fq'), status: locked ? '' : val('fst'), reqId: uid()})) { close_(); render(); toast('บันทึกแล้ว'); }
+    if (await call('toolSave', {code: t && t.code, name: val('fn'), cat: val('fc'), start: val('fs'), note: val('fo'), qty: t ? 1 : val('fq'), status: locked ? '' : val('fst'), reqId: rid})) { close_(); render(); toast('บันทึกแล้ว'); }
   };
 }
 function returnForm(t) {
@@ -1153,13 +1267,15 @@ function loanView() {
 }
 
 /* ---------- ใบคำขอ (ใช้ทั้งเจ้าหน้าที่และสาธารณะ) ---------- */
-let ask = {who: store.get('me', ''), job: '', lines: [], reqId: uid()};
+let ask = Object.assign({who: store.get('me', ''), job: '', lines: [], reqId: uid()}, store.get('ask', null));
+const keepAsk = () => store.set('ask', ask); // ยังไม่ได้ส่ง ปิดเว็บแล้วเปิดใหม่ยังอยู่
 const src = () => pubMode ? PUB : DB;
 function addAsk(line) {
   const same = ask.lines.find(l => l.k === line.k && l.name === line.name && l.code === line.code);
   if (same) { if (line.k !== 't') same.qty = Number(same.qty) + Number(line.qty); }
   else ask.lines.push(line);
-  toast('ใส่ใบคำขอแล้ว: ' + line.name);
+  keepAsk();
+  toast('ใส่ใบคำขอแล้ว (ยังไม่ได้ส่ง): ' + line.name);
 }
 function askView() {
   $('#view').innerHTML = '<h2>📝 ใบคำขอเบิก/ยืมตามงาน</h2><input id="aq" type="search" placeholder="🔍 ค้นหาวัสดุหรือเครื่องมือ"><div id="asug"></div>' +
@@ -1180,31 +1296,65 @@ function askView() {
     };
   };
   $('#xadd').onclick = () => { if (!val('xn')) return toast('กรอกชื่อของ'); addAsk({k: 'x', name: val('xn'), qty: val('xq') || 1, unit: val('xu')}); render(); };
-  $('#view').querySelectorAll('[data-q]').forEach(x => x.oninput = () => ask.lines[x.dataset.q].qty = x.value);
-  $('#view').querySelectorAll('[data-del]').forEach(x => x.onclick = () => { ask.lines.splice(x.dataset.del, 1); render(); });
-  $('#aw').oninput = e => ask.who = e.target.value; $('#aj').oninput = e => ask.job = e.target.value;
+  $('#view').querySelectorAll('[data-q]').forEach(x => x.oninput = () => { ask.lines[x.dataset.q].qty = x.value; keepAsk(); });
+  $('#view').querySelectorAll('[data-del]').forEach(x => x.onclick = () => { ask.lines.splice(x.dataset.del, 1); keepAsk(); render(); });
+  $('#aw').oninput = e => { ask.who = e.target.value; keepAsk(); }; $('#aj').oninput = e => { ask.job = e.target.value; keepAsk(); };
   $('#asend').onclick = async () => {
     if (!ask.lines.length) return toast('ยังไม่มีรายการ');
     if (!val('aw') || !val('aj')) return toast('กรอกชื่อผู้ขอและงานที่ใช้');
     store.set('me', val('aw'));
-    const res = await call('request', {who: val('aw'), job: val('aj'), lines: ask.lines, reqId: ask.reqId});
+    const res = await call('request', {who: val('aw'), job: val('aj'), lines: ask.lines, reqId: ask.reqId, v: 2});
     if (!res) return;
-    ask = {who: ask.who, job: '', lines: [], reqId: uid()};
-    if (pubMode) { PUB = res.pub; pubTab = 'reqs'; render(); } else { await start(); go('requests'); }
+    ask = {who: ask.who, job: '', lines: [], reqId: uid()}; keepAsk();
+    if (pubMode) { setPublic(res.pub); tab = 'home'; pubTab = 'reqs'; render(); scrollTo(0, 0); } else { reqSeg = 'open'; await start(); go('requests'); }
     modal('<h2>ส่งคำขอแล้ว 🎉</h2><p>เลขที่คำขอ <b>' + esc(res.no) + '</b></p><p class="sub">เจ้าหน้าที่จะจัดของให้ แล้วเซ็นรับตอนมารับของ</p>');
   };
 }
 
 /* ---------- คำขอ (ฝั่งเจ้าหน้าที่) ---------- */
-let reqAll = false;
+let reqSeg = 'open'; // open = รอจัดของ, all = คำขอทั้งหมด, done = ใบเบิก/ใบยืมที่จ่ายแล้ว
 const reqSt = q => badge(q.status, q.status === 'เสร็จสิ้น' ? 'ok' : q.status === 'ยกเลิก' ? 'na' : q.status === 'ใหม่' ? 'busy' : 'low') + (q.buy ? ' ' + badge(q.buy, q.buy === 'ของเข้าแล้ว' ? 'ok' : q.buy === 'ไม่อนุมัติ' ? 'none' : 'low') : '');
 const lineText = l => esc(l.name) + ' ' + (l.done ? l.done + '/' : '') + l.qty + ' ' + esc(l.unit);
+/** ใบเบิกและใบยืมที่จ่ายของแล้ว ใหม่สุดก่อน (รวมใบที่เจ้าหน้าที่เบิกให้เองโดยไม่มีคำขอ) */
+function slips() {
+  const map = {};
+  DB.moves.forEach((m, k) => {
+    if (m.t !== 'out' || !/^บ\./.test(m.doc)) return;
+    const s = map[m.doc] = map[m.doc] || {no: m.doc, date: m.date, who: m.party, job: m.note, lines: []};
+    s.k = k; s.lines.push({name: m.name, qty: m.qty, unit: (item(m.name) || {}).unit || ''});
+  });
+  (DB.loans || []).forEach((l, k) => {
+    if (l.type !== 'ยืม' || !l.no) return;
+    const s = map[l.no] = map[l.no] || {no: l.no, date: l.date, who: l.who, job: l.job, lines: [], loan: true, open: 0};
+    s.k = k; s.lines.push({name: l.name, qty: 1, unit: 'ชิ้น'}); if (!l.back) s.open++;
+  });
+  return Object.values(map).sort((a, b) => b.date.localeCompare(a.date) || b.no.localeCompare(a.no));
+}
+const slipCard = s => '<div class="card" data-slip="' + esc(s.no) + '"><div class="row"><b class="grow">' + esc(s.no) + '</b><span class="sub">' + shortDate(s.date) + '</span></div><div>' + esc(s.who) + ' · ' + esc(s.job) + '</div><div class="sub">' + s.lines.map(l => esc(l.name) + ' ' + l.qty + ' ' + esc(l.unit)).join(', ') + '</div>' + (s.loan ? (s.open ? badge('ยังไม่คืน ' + s.open, 'busy') : badge('คืนครบแล้ว', 'ok')) : badge('จ่ายแล้ว ตัดสต๊อกแล้ว', 'ok')) + '</div>';
+function openSlip(no) {
+  const s = slips().find(x => x.no === no); if (!s) return;
+  modal('<h2>' + esc(s.no) + '</h2><p>' + esc(s.who) + ' · ' + esc(s.job) + '<br><span class="sub">' + thDate(s.date) + '</span></p><table class="xl"><tr><th>รายการ</th><th>จำนวน</th></tr>' + s.lines.map(l => '<tr><td>' + esc(l.name) + '</td><td>' + l.qty + ' ' + esc(l.unit) + '</td></tr>').join('') + '</table><button class="pri" style="width:100%" id="sp">🖨️ พิมพ์' + (s.loan ? 'ใบยืม' : 'ใบเบิก') + '</button>');
+  $('#sp').onclick = () => {
+    close_();
+    if (s.loan) { rep.kind = 'loanslip'; rep.no = s.no; rep.sig = ''; }
+    else { rep.kind = 'slip'; rep.slip = {type: 'out', lines: s.lines, date: s.date, party: s.who, note: s.job, doc: s.no}; }
+    go('report');
+  };
+}
 function requestsView() {
-  const list = (DB.requests || []).slice().reverse().filter(q => reqAll || (q.status !== 'เสร็จสิ้น' && q.status !== 'ยกเลิก'));
-  $('#view').innerHTML = '<div class="row"><h2 class="grow">📨 คำขอเบิก/ยืม</h2><button id="rall">' + (reqAll ? 'เฉพาะค้าง' : 'ดูทั้งหมด') + '</button></div><div class="grid">' +
-    (list.map(q => '<div class="card" data-no="' + esc(q.no) + '"><div class="row"><b class="grow">' + esc(q.no) + '</b><span class="sub">' + shortDate(q.date) + '</span></div><div>' + esc(q.who) + ' · ' + esc(q.job) + '</div><div class="sub">' + q.lines.map(lineText).join(', ') + '</div>' + reqSt(q) + '</div>').join('') || '<div class="card">ไม่มีคำขอค้าง 🎉</div>') + '</div>';
-  $('#rall').onclick = () => { reqAll = !reqAll; render(); };
+  const all = (DB.requests || []).slice().reverse(), open = openReqs().reverse(), done = slips();
+  const seg = (k, label, n) => '<button data-seg="' + k + '" class="' + (reqSeg === k ? 'on' : '') + '">' + label + ' ' + n + '</button>';
+  const reqCard = q => '<div class="card" data-no="' + esc(q.no) + '"><div class="row"><b class="grow">' + esc(q.no) + '</b><span class="sub">' + shortDate(q.date) + '</span></div><div>' + esc(q.who) + ' · ' + esc(q.job) + '</div><div class="sub">' + q.lines.map(lineText).join(', ') + '</div>' + reqSt(q) + '</div>';
+  const grid = list => '<div class="grid">' + list.join('') + '</div>';
+  let body;
+  if (!loaded) body = '<div class="card">' + (fails ? 'โหลดข้อมูลไม่สำเร็จ กด "ลองใหม่" ด้านบน' : '⏳ กำลังโหลดข้อมูล...') + '</div>';
+  else if (reqSeg === 'done') body = done.length ? grid(done.slice(0, 100).map(slipCard)) : '<div class="card">ยังไม่มีใบเบิกหรือใบยืม</div>';
+  else if (reqSeg === 'all') body = all.length ? grid(all.map(reqCard)) : '<div class="card">ยังไม่มีคำขอที่ส่งเข้ามา</div>';
+  else body = open.length ? grid(open.map(reqCard)) : '<div class="card">ไม่มีคำขอรอจัดของ 🎉<p class="sub">ใบที่เจ้าหน้าที่กดเบิกเองจะตัดสต๊อกทันที จึงอยู่ในช่อง "จ่ายแล้ว"</p></div>' + (done.length ? '<h2>จ่ายแล้วล่าสุด</h2>' + grid(done.slice(0, 5).map(slipCard)) : '');
+  $('#view').innerHTML = '<h2>📨 คำขอเบิก/ยืม</h2><div class="seg">' + seg('open', 'รอจัดของ', open.length) + seg('all', 'คำขอทั้งหมด', all.length) + seg('done', 'จ่ายแล้ว', done.length) + '</div>' + body;
+  $('#view').querySelectorAll('[data-seg]').forEach(b => b.onclick = () => { reqSeg = b.dataset.seg; render(); });
   $('#view').querySelectorAll('[data-no]').forEach(c => c.onclick = () => openReq(c.dataset.no));
+  $('#view').querySelectorAll('[data-slip]').forEach(c => c.onclick = () => openSlip(c.dataset.slip));
 }
 function openReq(no) {
   const q = DB.requests.find(x => x.no === no), closed = q.status === 'เสร็จสิ้น' || q.status === 'ยกเลิก';
@@ -1221,14 +1371,14 @@ function openReq(no) {
     '<div class="row wrap" style="margin-top:8px"><button id="qpr">🖨️ ใบขอซื้อ</button>' + (closed ? '' : '<button class="out" id="qx">ยกเลิกคำขอ</button>') + '</div>');
   $('#qpr').onclick = () => { close_(); rep.kind = 'purchase'; rep.no = q.no; go('report'); };
   if (closed) return;
-  const sig = sigPad($('#modal'));
+  const sig = sigPad($('#modal')), rid = uid(); // กดซ้ำหลังเน็ตหลุดไม่จ่ายซ้ำ
   $('#qok').onclick = async () => {
     const lines = [...$('#modal').querySelectorAll('[data-i]')].map(x => ({idx: +x.dataset.i, qty: Number(x.value)})).filter(x => x.qty > 0);
     if (!lines.length) return toast('ยังไม่ได้ระบุจำนวนที่จ่าย');
     if (!val('qs')) return toast('กรุณาระบุผู้จ่าย');
     if (!sig()) return toast('กรุณาให้ผู้รับเซ็นชื่อ');
     store.set('me', val('qs'));
-    if (await call('fulfill', {no: q.no, lines, sig: sig(), staff: val('qs'), date: today(), due: $('#qd') ? val('qd') : '', reqId: uid()})) { close_(); render(); toast('จ่ายแล้ว ' + DB.doc); }
+    if (await call('fulfill', {no: q.no, lines, sig: sig(), staff: val('qs'), date: today(), due: $('#qd') ? val('qd') : '', reqId: rid})) { close_(); render(); toast('จ่ายแล้ว ' + DB.doc); }
   };
   $('#qb').onchange = async e => { if (await call('reqState', {no: q.no, buy: e.target.value})) { close_(); render(); openReq(q.no); } };
   $('#qx').onclick = async () => { if (confirm('ยกเลิกคำขอ ' + q.no + '?') && await call('reqState', {no: q.no, cancel: true})) { close_(); render(); } };
@@ -1237,12 +1387,32 @@ function openReq(no) {
 /* ---------- หน้าสาธารณะ ---------- */
 let pubMode = false, PUB = {items: [], tools: [], requests: []}, pubTab = 'mat', pubQuery = '', pubCat = '';
 async function showPublic() {
-  closeScan(); close_(); pubMode = true; tab = 'home';
-  const d = await call('public');
-  if (d) { PUB = d; PHOTOS = d.images || {}; PUB.items.forEach(i => i.img = PHOTOS[i.name] || i.img); }
-  render(); scrollTo(0, 0);
+  closeScan(); close_(); pubMode = true; tab = 'home'; syncBar();
+  await bootPhotos();
+  if (!rawPub) { const c = await idb.get('pub'); if (c && !rawPub) try { setPublic(JSON.parse(c.t)); lastOk = c.at; } catch (e) {} }
+  if (!pubMode) return;
+  if (rawPub) { render(); scrollTo(0, 0); }
+  await pullPublic(!!rawPub);
 }
-function staffLogin() { pubMode = false; document.body.classList.remove('pub'); $('#view').innerHTML = ''; if (pin) start(); else login(); }
+/** คืน true เมื่อข้อมูลเปลี่ยน */
+function setPublic(d) {
+  if (d.images) setPhotos(d.images, d.imgRev);
+  delete d.images; delete d.imgRev;
+  const text = d.same ? rawPub : JSON.stringify(d), changed = text !== rawPub;
+  if (changed) { PUB = d; rawPub = text; idb.set('pub', {at: Date.now(), t: text}); }
+  applyPhotos(PUB.items);
+  return changed;
+}
+async function pullPublic(quiet) {
+  lastPull = Date.now();
+  if (quiet) syncBar('load');
+  const seq = writeSeq, d = await call('public', {v: 2, rev: rawPub && PUB.rev || '', img: imgRev}, quiet);
+  if (!pubMode) return syncBar();
+  pulled(d);
+  const changed = d && seq === writeSeq && setPublic(d);
+  if (!quiet) render(); else if (changed) autoRender();
+}
+function staffLogin() { pubMode = false; document.body.classList.remove('pub'); $('#view').innerHTML = ''; syncBar(); if (pin) boot(); else login(); }
 function renderPublic() {
   document.body.classList.add('pub'); $('#nav').innerHTML = '';
   if (tab === 'ask') { askView(); $('#view').insertAdjacentHTML('afterbegin', '<button id="pback">‹ กลับ</button>'); $('#pback').onclick = () => { tab = 'home'; render(); }; return; }
@@ -1280,17 +1450,24 @@ function renderPublic() {
     if (b.dataset.m) { const i = PUB.items.find(x => x.name === b.dataset.m); addAsk({k: 'm', name: i.name, qty: 1, unit: i.unit}); }
     else if (b.dataset.c) { const t = PUB.tools.find(x => x.code === b.dataset.c); addAsk({k: 't', code: t.code, name: t.name, qty: 1, unit: 'ชิ้น'}); }
     else return notifyReturn(b.dataset.r);
-    $('#pask').textContent = '📝 ใบคำขอ (' + ask.lines.length + ')';
+    $('#pask').textContent = '📝 ใบคำขอ (' + ask.lines.length + ')'; askBar();
   };
-  draw();
+  draw(); askBar();
+}
+/** เตือนว่ารายการที่เลือกยังไม่ได้ส่ง */
+function askBar() {
+  let b = $('#askbar');
+  if (!ask.lines.length) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('button'); b.id = 'askbar'; b.onclick = () => { tab = 'ask'; render(); scrollTo(0, 0); }; $('#view').appendChild(b); }
+  b.textContent = '📝 เลือกไว้ ' + ask.lines.length + ' รายการ ยังไม่ได้ส่ง · ตรวจและส่ง ›';
 }
 async function notifyReturn(code) {
   const t = PUB.tools.find(x => x.code.toLowerCase() === String(code).toLowerCase());
   if (!t) return toast('ไม่พบเครื่องมือรหัส ' + code);
   if (t.status !== 'ถูกยืม') return toast(t.name + ' สถานะ ' + t.status);
   if (!confirm('แจ้งส่งคืน ' + t.name + ' (' + t.code + ') ?\nนำเครื่องมือไปให้เจ้าหน้าที่ตรวจรับด้วย')) return;
-  const res = await call('notifyReturn', {code: t.code, reqId: uid()});
-  if (res) { PUB = res.pub; render(); toast('แจ้งคืนแล้ว รอเจ้าหน้าที่ตรวจรับ'); }
+  const res = await call('notifyReturn', {code: t.code, reqId: uid(), v: 2});
+  if (res) { setPublic(res.pub); render(); toast('แจ้งคืนแล้ว รอเจ้าหน้าที่ตรวจรับ'); }
 }
 
 /* ---------- เริ่มต้น ---------- */
@@ -1307,7 +1484,7 @@ if (SSO) {
   });
 }
 else if (/[?&]public/.test(location.search) && (inApps || apiUrl())) showPublic();
-else if (pin && (inApps || apiUrl())) { render(); start(); }
+else if (pin && (inApps || apiUrl())) boot();
 else if (inApps || apiUrl()) showPublic();
 else { render(); login(); }
 </script>
