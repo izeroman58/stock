@@ -172,6 +172,9 @@ nav .brand,nav .ico,.d-only{display:none}
 #sync.err{display:flex;align-items:center;gap:8px;background:var(--lemon);color:var(--lemon-ink);border-radius:12px;padding:4px 4px 4px 12px;margin-bottom:8px;font-size:13px}#sync.err span{flex:1}#sync.err button{min-height:36px;padding:4px 12px;background:#fff}
 @keyframes slide{from{background-position:-100% 0}to{background-position:200% 0}}
 .still,.still *{animation:none!important}
+/* ---------- ซ่อนปุ่มที่บัญชีนี้ไม่มีสิทธิ์ (เซิร์ฟเวอร์ตรวจซ้ำทุกครั้ง) ---------- */
+.no-issue [data-p=issue],.no-receive [data-p=receive],.no-count [data-p=count],.no-items [data-p=items],.no-admin [data-p=admin],.no-cart [data-p=cart],.no-me [data-p=me]{display:none!important}
+.usr{display:flex;gap:10px;align-items:center}.usr .grow{flex:1;min-width:0;overflow-wrap:anywhere}.usr.off{opacity:.55}
 #askbar{position:fixed;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:560px;margin:auto;z-index:6;background:#ff6a00;color:#fff;box-shadow:0 6px 20px #0003}
 /* ---------- จอคอมพิวเตอร์ ---------- */
 @media screen and (min-width:900px) and (min-height:500px){
@@ -212,6 +215,7 @@ nav .brand,nav .ico,.d-only{display:none}
   .tablecard tbody tr{cursor:pointer}.tablecard tbody tr:hover{background:#faf8ff}
   .tablecard .zero{display:inline-block;min-width:70px;text-align:center}
 }
+@media screen and (min-width:900px) and (min-height:500px) and (max-height:880px){#nav button{padding:2px 14px;min-height:38px;line-height:1.15}#nav{gap:4px}nav button.out-btn{padding:8px 14px}nav .brand>*{max-width:60px;max-height:60px}}
 </style>
 </head>
 <body>
@@ -219,8 +223,8 @@ nav .brand,nav .ico,.d-only{display:none}
   <header>
     <div class="logo"><svg viewBox="0 0 512 512" role="img" aria-label="STOCK RMUTI SURIN" font-family="Kanit,sans-serif" font-weight="800"><rect width="512" height="512" rx="112" fill="#ff6a00"/><path d="M256 56 386 120 256 184 126 120Z" fill="#fff"/><path d="M126 138 247 198 247 318 126 258Z" fill="#ffd9bd"/><path d="M386 138 265 198 265 318 386 258Z" fill="#ffc099"/><text x="256" y="414" text-anchor="middle" font-size="92" fill="#fff">STOCK</text><text x="256" y="462" text-anchor="middle" font-size="40" font-weight="500" fill="#fff">RMUTI SURIN</text></svg></div>
     <div><h1>คลังวัสดุ น่าใช้</h1><p>แผนกงานอาคารสถานที่และรักษาความปลอดภัย วข.สุรินทร์</p></div>
-    <div class="acts d-only"><button onclick="startBill()">🧾 สแกนใบส่งของเติมสต๊อก</button><button onclick="toggleScan()" id="hscan">📷 สแกนบาร์โค้ด</button><button onclick="go('count')">📋 นับสต๊อก</button></div>
-    <button onclick="adminLogin()" aria-label="ผู้ดูแลระบบ">⚙️</button><button onclick="refresh()" aria-label="โหลดข้อมูลใหม่">🔄</button>
+    <div class="acts d-only"><button data-p="receive" onclick="startBill()">🧾 สแกนใบส่งของเติมสต๊อก</button><button onclick="toggleScan()" id="hscan">📷 สแกนบาร์โค้ด</button><button data-p="count" onclick="go('count')">📋 นับสต๊อก</button></div>
+    <button data-p="admin" onclick="adminLogin()" aria-label="ผู้ดูแลระบบ">⚙️</button><button onclick="refresh()" aria-label="โหลดข้อมูลใหม่">🔄</button>
   </header>
   <div id="sync" class="noprint" role="status"></div>
   <div id="scanner"></div><main id="view"></main>
@@ -235,7 +239,7 @@ nav .brand,nav .ico,.d-only{display:none}
 <script defer src="https://cdn.jsdelivr.net/npm/jsbarcode@3.12.3/dist/JsBarcode.all.min.js"></script>
 <script src="config.js"></script>
 <script>
-const APP_VERSION = '2.8.0'; // เพิ่มเลขนี้ทุกครั้งที่อัปเดต
+const APP_VERSION = '3.0.0'; // เพิ่มเลขนี้ทุกครั้งที่อัปเดต
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = {
@@ -251,6 +255,13 @@ const apiUrl = () => window.API_URL || store.get('api', '');
 let HUB = null;
 try { HUB = JSON.parse(sessionStorage.getItem('susurin_stock_hub') || 'null'); } catch (e) {}
 function setHub(h) { HUB = h; try { h ? sessionStorage.setItem('susurin_stock_hub', JSON.stringify(h)) : sessionStorage.removeItem('susurin_stock_hub'); } catch (e) {} }
+let ME = HUB ? null : store.get('meinfo', null); // null = Apps Script รุ่นก่อน 3.0 ยังไม่แยกสิทธิ์
+const can = p => !ME || (p === 'admin' ? ME.role === 'admin' || !!ME.pin : p === 'cart' ? can('issue') || can('receive') : p === 'me' ? !!ME.email : ME.perms.includes(p));
+function setMe(m) { ME = m || null; if (!HUB) store.set('meinfo', ME); if (ME && ME.name && !HUB) store.set('me', ME.name); }
+function markPerms() { ['issue', 'receive', 'count', 'items', 'admin', 'cart'].forEach(p => document.body.classList.toggle('no-' + p, !can(p))); document.body.classList.toggle('no-me', !(ME && ME.email)); }
+const PERM_NAMES = {issue: 'จัดของ เบิก และยืม–คืน', receive: 'รับเข้าวัสดุ', count: 'นับและปรับยอดสต๊อก', items: 'แก้ข้อมูลวัสดุและเครื่องมือ', buy: 'จัดซื้อ (เปลี่ยนสถานะใบขอซื้อ)'};
+const ROLE_NAMES = {stock: 'เจ้าหน้าที่สต๊อก', buyer: 'เจ้าหน้าที่จัดซื้อ', admin: 'ผู้ดูแลระบบ'}, ROLE_SET = {stock: ['issue', 'receive', 'count', 'items'], buyer: ['receive', 'buy'], admin: Object.keys(PERM_NAMES)};
+const deny = () => toast('บัญชีนี้ไม่มีสิทธิ์ทำรายการนี้');
 let pin = HUB ? HUB.pin : store.get('pin', ''), DB = {items: [], moves: [], staff: []};
 let tab = 'home', query = '', cat = '', filter = '';
 let cart = {type: 'out', lines: [], reqId: uid()};
@@ -305,12 +316,13 @@ async function call(action, data, quiet) {
     const res = await attempt(action, data || {});
     if (!res.ok) throw new Error(res.error);
     const d = res.data;
-    if (['bill', 'admin', 'public', 'request', 'notifyReturn', 'sig', 'sso'].includes(action)) return d;
+    if (['bill', 'admin', 'public', 'request', 'notifyReturn', 'sig', 'sso', 'login', 'firstAdmin', 'myPass', 'users'].includes(action)) return d;
     if (action === 'images') setPhotos(d); else if (action === 'photo') setPhotos(d);
     else {
       if (read && seq !== writeSeq) return 'same'; // มีการบันทึกแทรก ข้อมูลชุดนี้เก่าแล้ว
       if (d.images) setPhotos(d.images, d.imgRev);
       delete d.images; delete d.imgRev;
+      if (d.me) { const was = JSON.stringify(ME); setMe(d.me); delete d.me; if (was !== JSON.stringify(ME)) markPerms(); }
       loaded = true;
       if (!d.same) {
         const doc = d.doc; delete d.doc;
@@ -325,7 +337,7 @@ async function call(action, data, quiet) {
     return action === 'load' ? 'same' : true;
   } catch (e) {
     lastErr = e.message || 'เชื่อมต่อไม่สำเร็จ';
-    const badPin = /PIN|หมดเวลาการเข้าใช้งาน/.test(e.message) && !pubMode;
+    const badPin = /PIN|หมดเวลาการเข้าใช้งาน/.test(e.message) && !pubMode && !['login', 'firstAdmin'].includes(action);
     if (!quiet || badPin) toast('⚠️ ' + (e.message || 'เชื่อมต่อไม่สำเร็จ'));
     if (badPin) { loaded = false; login(); }
     return false;
@@ -391,8 +403,53 @@ setInterval(() => {
 document.addEventListener('visibilitychange', () => pullNow(10000));
 addEventListener('online', () => pullNow(0));
 
-function login() {
-  closeScan();
+/** แบบเข้าสู่ระบบขึ้นกับเซิร์ฟเวอร์: email = ใช้บัญชี, setup = ยังไม่มีผู้ดูแลคนแรก, ไม่มีค่า = Apps Script รุ่นก่อน ใช้ PIN */
+let loginSeq = 0;
+async function login() {
+  closeScan(); loaded = false;
+  const seq = ++loginSeq;
+  if (!inApps && !apiUrl()) return loginPin();
+  modal('<h2>🔐 เข้าสู่ระบบ</h2><p class="sub">⏳ กำลังเชื่อมต่อ...</p>', true);
+  const d = await call('public', {v: 2, rev: rawPub && PUB.rev || '', img: imgRev}, true);
+  if (seq !== loginSeq || pubMode) return;
+  if (d) setPublic(d);
+  else if (!rawPub) { modal('<h2>🔐 เข้าสู่ระบบ</h2><p>เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่</p><button class="pri" style="width:100%;margin-top:12px" onclick="login()">ลองใหม่</button>' + PUB_BTN, true); return; }
+  PUB.auth === 'email' ? loginEmail() : PUB.auth === 'setup' ? loginSetup() : loginPin();
+}
+const PUB_BTN = '<p style="margin-top:8px"><button style="width:100%" onclick="showPublic()">👀 บุคลากรทั่วไป: ดูของ / ส่งคำขอ (ไม่ต้องเข้าสู่ระบบ)</button></p>';
+const onEnter = id => $('#modal').onkeydown = e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT' && $('#' + id)) $('#' + id).click(); };
+async function enter(res) { // เข้าได้แล้ว
+  setHub(null); pin = res.token; store.set('pin', pin); setMe(res.me); close_(); tab = 'home';
+  if (!can('issue') && can('buy')) { tab = 'requests'; reqSeg = 'buy'; }
+  await start();
+  if (res.me.temp) toast('กำลังใช้รหัสชั่วคราว เปลี่ยนได้ที่ เมนู → บัญชีของฉัน');
+}
+function loginEmail() {
+  modal('<h2>🔐 เข้าสู่ระบบเจ้าหน้าที่</h2><label>อีเมล</label><input id="le" type="email" autocomplete="username" autocapitalize="off" value="' + esc(store.get('lastmail', '')) + '"><label>รหัสผ่าน</label><input id="lp" type="password" autocomplete="current-password">' +
+    '<p style="margin-top:12px"><button class="pri" style="width:100%" id="lgo">เข้าสู่ระบบ</button></p><p class="sub" style="margin-top:8px">ยังไม่มีบัญชีหรือลืมรหัสผ่าน ให้ติดต่อผู้ดูแลระบบ</p>' + PUB_BTN, true);
+  onEnter('lgo');
+  $('#lgo').onclick = async () => {
+    if (!val('le') || !$('#lp').value) return toast('กรอกอีเมลและรหัสผ่าน');
+    const mail = val('le'), res = await call('login', {email: mail, pass: $('#lp').value});
+    if (res) { store.set('lastmail', mail); await enter(res); }
+  };
+}
+function loginSetup() {
+  modal('<h2>⚙️ ตั้งผู้ดูแลระบบคนแรก</h2><p class="sub">ทำครั้งเดียว หลังจากนี้เจ้าหน้าที่ทุกคนเข้าด้วยอีเมล และเลิกใช้ PIN</p><label>PIN เดิมของระบบ</label><input id="sp0" type="password" inputmode="numeric" autocomplete="off"><label>ชื่อ–นามสกุล</label><input id="sn" autocomplete="name"><label>อีเมล</label><input id="se" type="email" autocomplete="username" autocapitalize="off"><label>ตั้งรหัสผ่าน (อย่างน้อย 8 ตัว)</label><input id="s1" type="password" autocomplete="new-password"><label>ยืนยันรหัสผ่าน</label><input id="s2" type="password" autocomplete="new-password">' +
+    '<p style="margin-top:12px"><button class="pri" style="width:100%" id="sgo">สร้างบัญชีผู้ดูแลระบบ</button></p><p style="margin-top:8px"><button style="width:100%" id="sold">ใช้ PIN เดิมไปก่อน</button></p>' + PUB_BTN, true);
+  onEnter('sgo');
+  $('#sold').onclick = loginPin;
+  $('#sgo').onclick = async () => {
+    if (!val('sp0') || !val('sn') || !val('se')) return toast('กรอกให้ครบทุกช่อง');
+    if ($('#s1').value.length < 8) return toast('รหัสผ่านต้องมีอย่างน้อย 8 ตัว');
+    if ($('#s1').value !== $('#s2').value) return toast('รหัสผ่านทั้งสองช่องไม่ตรงกัน');
+    pin = val('sp0');
+    const res = await call('firstAdmin', {email: val('se'), name: val('sn'), pass: $('#s1').value});
+    if (!res) return;
+    store.set('lastmail', res.me.email); tab = 'users'; await enter(res); go('users');
+  };
+}
+function loginPin() {
   modal('<h2>🔐 เข้าสู่ระบบ</h2>' +
     (inApps || window.API_URL ? '' : '<label>ลิงก์เว็บแอป Apps Script (ลงท้าย /exec)</label><input id="lapi" value="' + esc(store.get('api', '')) + '">') +
     '<label>รหัส PIN</label><input id="lpin" type="password" inputmode="numeric" autocomplete="current-password">' +
@@ -405,7 +462,7 @@ function login() {
       store.set('api', u);
     }
     pin = $('#lpin').value.trim();
-    if (await start()) { setHub(null); store.set('pin', pin); close_(); }
+    setMe(null); if (await start()) { setHub(null); store.set('pin', pin); if (ME) setMe(ME); close_(); }
   };
 }
 
@@ -436,7 +493,7 @@ function card(i) {
   return '<div class="card" data-n="' + n + '"><div class="row" data-a="open"><span data-a="photo" role="button" aria-label="เปลี่ยนรูป">' + pic(i) + '</span><div class="grow"><div class="name">' + n + '</div>' +
     '<div class="sub">' + esc(i.cat) + ' · ' + esc(i.code) + '</div><span class="badge ' + s[0] + '">' + s[1] + '</span></div>' +
     '<div class="qty">' + (tracked(i) ? i.stock + ' ' : '') + '<span class="sub">' + esc(i.unit) + '</span></div></div>' +
-    '<div class="row" style="margin-top:8px"><button class="in grow" data-a="in">➕ รับเข้า</button><button class="out grow" data-a="out">➖ ตัดสต๊อก</button></div></div>';
+    '<div class="row" style="margin-top:8px"><button class="in grow" data-p="receive" data-a="in">➕ รับเข้า</button><button class="out grow" data-p="issue" data-a="out">➖ ตัดสต๊อก</button></div></div>';
 }
 document.addEventListener('click', e => {
   const a = e.target.closest('#view [data-a], #scanres [data-a]'); if (!a) return;
@@ -449,8 +506,8 @@ document.addEventListener('click', e => {
 function itemsView() {
   const cats = [...new Set(DB.items.map(i => i.cat).filter(Boolean))];
   $('#view').innerHTML = '<div class="row"><input class="grow" id="q" type="search" placeholder="🔍 ค้นหาชื่อ / รหัส / ประเภท" value="' + esc(query) + '">' +
-    '<button class="sq" id="sc" aria-label="สแกน">' + SCAN_ICON + '</button><button class="sq pri" id="add" aria-label="เพิ่มวัสดุใหม่">＋</button></div>' +
-    '<div class="chips" id="chips"></div><p style="margin-bottom:8px"><button id="catm">🗂️ จัดหมวดหมู่วัสดุ</button> <button id="labm">🏷️ พิมพ์บาร์โค้ด</button></p><div class="grid" id="list"></div>';
+    '<button class="sq" id="sc" aria-label="สแกน">' + SCAN_ICON + '</button><button class="sq pri" data-p="items" id="add" aria-label="เพิ่มวัสดุใหม่">＋</button></div>' +
+    '<div class="chips" id="chips"></div><p style="margin-bottom:8px"><button data-p="items" id="catm">🗂️ จัดหมวดหมู่วัสดุ</button> <button id="labm">🏷️ พิมพ์บาร์โค้ด</button></p><div class="grid" id="list"></div>';
   const draw = () => {
     $('#chips').innerHTML = [['', 'ทั้งหมด']].concat(cats.map(c => [c, c])).map(c => '<button data-c="' + esc(c[0]) + '" class="' + (cat === c[0] && !filter ? 'on' : '') + '">' + esc(c[1]) + '</button>').join('') +
       (filter ? '<button class="on" data-x="1">' + (filter === 'none' ? 'หมดแล้ว' : 'ใกล้หมด') + ' ✕</button>' : '');
@@ -467,9 +524,9 @@ function itemsView() {
 
 function detail(i) {
   const hist = DB.moves.filter(m => m.name === i.name).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
-  modal('<h2>' + esc(i.name) + '</h2>' + '<div style="text-align:center;margin:8px 0">' + pic(i, 'big') + '<p><button id="dph">📷 เปลี่ยนรูป</button></p></div>' +
+  modal('<h2>' + esc(i.name) + '</h2>' + '<div style="text-align:center;margin:8px 0">' + pic(i, 'big') + '<p><button data-p="items" id="dph">📷 เปลี่ยนรูป</button></p></div>' +
     (tracked(i) ? '<p>คงเหลือ <b>' + i.stock + ' ' + esc(i.unit) + '</b> · ต่ำสุด ' + (i.min ?? '-') + ' · สูงสุด ' + (i.max ?? '-') + '</p>' : '<p><span class="badge na">ไม่นับสต๊อก</span> หน่วย ' + esc(i.unit) + '</p>') + '<p class="sub">' + esc(i.cat) + ' · บาร์โค้ด ' + esc(i.code || '-') + '</p>' +
-    '<div class="row wrap" style="margin-top:8px"><button class="in" id="din">➕ รับเข้า</button><button class="out" id="dout">➖ ตัดสต๊อก</button><button id="ded">✏️ แก้ไข</button><button id="dlb">🏷️ ป้าย</button></div>' +
+    '<div class="row wrap" style="margin-top:8px"><button class="in" data-p="receive" id="din">➕ รับเข้า</button><button class="out" data-p="issue" id="dout">➖ ตัดสต๊อก</button><button data-p="items" id="ded">✏️ แก้ไข</button><button id="dlb">🏷️ ป้าย</button></div>' +
     '<h2>ประวัติล่าสุด</h2>' + (hist.map(m => '<div class="row"><span class="grow sub">' + thDate(m.date) + ' · ' + esc(m.party || m.note) + '</span><span class="badge ' + (m.t === 'in' ? 'ok">+' : 'none">−') + m.qty + '</span></div>').join('') || '<p class="sub">ยังไม่มีประวัติ</p>'));
   $('#din').onclick = () => { close_(); addToCart(i, 'in'); };
   $('#dout').onclick = () => { close_(); addToCart(i, 'out'); };
@@ -530,10 +587,11 @@ function catManager() {
 function openOrg() {
   const u = (DB.settings || {}).orgUrl || '';
   if (/^https?:\/\//i.test(u)) return window.open(u, '_blank', 'noopener');
-  toast('ยังไม่ได้ตั้งลิงก์ ให้ผู้ดูแลระบบตั้งค่าก่อน'); adminLogin();
+  toast('ยังไม่ได้ตั้งลิงก์ ให้ผู้ดูแลระบบตั้งค่าก่อน'); if (can('admin')) adminLogin();
 }
 async function adminLogin() {
-  if (HUB && HUB.role === 'admin') { const res = await call('admin', {op: 'login'}); if (res) adminPanel({}, res); return; }
+  if (!can('admin')) return deny();
+  if (ME && ME.role === 'admin' || HUB && HUB.role === 'admin') { const res = await call('admin', {op: 'login'}); if (res) adminPanel({}, res); return; }
   modal('<h2>⚙️ ผู้ดูแลระบบ</h2><label>ชื่อผู้ใช้</label><input id="au" autocomplete="username" autocapitalize="off"><label>รหัสผ่าน</label><input id="ap" type="password" autocomplete="current-password"><p style="margin-top:12px"><button class="pri" style="width:100%" id="ago">เข้าสู่ระบบ</button></p>');
   $('#ago').onclick = async () => {
     const who = {user: $('#au').value.trim(), pass: $('#ap').value};
@@ -554,6 +612,61 @@ function adminPanel(who, res) {
     const out = await call('admin', Object.assign({op: 'save', url: url, newPass: n, notify: val('amail')}, who));
     if (out) { DB.settings = {orgUrl: out.orgUrl}; close_(); toast('บันทึกการตั้งค่าแล้ว ✅'); }
   };
+}
+
+/* ---------- บัญชีของฉัน และผู้ใช้งาน ---------- */
+function myAccount() {
+  if (!ME || !ME.email) return;
+  modal('<h2>👤 บัญชีของฉัน</h2><p><b>' + esc(ME.name) + '</b><br><span class="sub">' + esc(ME.email) + '</span><br>' + badge(ROLE_NAMES[ME.role] || ME.role, 'busy') + (ME.temp ? ' ' + badge('ใช้รหัสชั่วคราว ควรเปลี่ยน', 'low') : '') + '</p>' +
+    '<h2>เปลี่ยนรหัสผ่าน</h2><label>รหัสผ่านเดิม</label><input id="p0" type="password" autocomplete="current-password"><label>รหัสผ่านใหม่ (อย่างน้อย 8 ตัว)</label><input id="pn1" type="password" autocomplete="new-password"><label>ยืนยันรหัสผ่านใหม่</label><input id="pn2" type="password" autocomplete="new-password"><p style="margin-top:12px"><button class="pri" style="width:100%" id="pgo">💾 เปลี่ยนรหัสผ่าน</button></p><p style="margin-top:8px"><button class="logout" onclick="logout()">🚪 ออกจากระบบ</button></p>');
+  onEnter('pgo');
+  $('#pgo').onclick = async () => {
+    if ($('#pn1').value.length < 8) return toast('รหัสผ่านต้องมีอย่างน้อย 8 ตัว');
+    if ($('#pn1').value !== $('#pn2').value) return toast('รหัสผ่านใหม่ทั้งสองช่องไม่ตรงกัน');
+    const res = await call('myPass', {old: $('#p0').value, pass: $('#pn1').value});
+    if (res) { pin = res.token; store.set('pin', pin); setMe(res.me); close_(); render(); toast('เปลี่ยนรหัสผ่านแล้ว เครื่องอื่นต้องเข้าสู่ระบบใหม่'); }
+  };
+}
+let USERS = null;
+function usersView() {
+  $('#view').innerHTML = '<div class="row"><h2 class="grow">👥 ผู้ใช้งานและสิทธิ์</h2><button class="pri" id="uadd">＋ เพิ่มผู้ใช้</button></div><p class="sub" style="margin-bottom:8px">บุคลากรทั่วไปไม่ต้องมีบัญชี ดูของคงเหลือและส่งคำขอได้จากหน้าสาธารณะ</p><div class="grid" id="ulist"></div>';
+  const draw = () => {
+    if (!$('#ulist')) return;
+    $('#ulist').innerHTML = USERS ? USERS.map((u, k) => '<div class="card usr' + (u.on ? '' : ' off') + '" data-k="' + k + '" role="button" tabindex="0"><div class="grow"><b>' + esc(u.name) + '</b><div class="sub">' + esc(u.email) + '</div>' + badge(ROLE_NAMES[u.role], u.role === 'admin' ? 'low' : 'busy') + (u.on ? '' : ' ' + badge('ปิดใช้งาน', 'none')) + (u.temp && u.on ? ' ' + badge('รหัสชั่วคราว', 'na') : '') + '<div class="sub">' + (u.role === 'admin' ? 'ทำได้ทุกอย่าง' : u.perms.map(p => PERM_NAMES[p]).join(' · ') || 'ดูข้อมูลอย่างเดียว') + '</div><div class="sub">เข้าใช้ล่าสุด ' + shortDate(u.last) + '</div></div><span>✏️</span></div>').join('') : '<div class="card">⏳ กำลังโหลด...</div>';
+  };
+  draw();
+  $('#uadd').onclick = () => userForm(null);
+  $('#ulist').onclick = e => { const c = e.target.closest('[data-k]'); if (c) userForm(USERS[c.dataset.k]); };
+  $('#ulist').onkeydown = e => { if (e.key === 'Enter' && e.target.dataset.k) userForm(USERS[e.target.dataset.k]); };
+  call('users', {op: 'list'}, !!USERS).then(d => { if (d) { USERS = d.users; draw(); } });
+}
+function randomPass() { const c = 'abcdefghjkmnpqrstuvwxyz23456789', a = crypto.getRandomValues(new Uint32Array(10)); return [...a].map(x => c[x % c.length]).join(''); }
+function userForm(u) {
+  const v = u || {email: '', name: '', role: 'stock', perms: ROLE_SET.stock, on: true}, self = u && ME && u.email === ME.email;
+  modal('<h2>' + (u ? '✏️ แก้ไขผู้ใช้' : '＋ เพิ่มผู้ใช้') + '</h2><label>ชื่อ–นามสกุล</label><input id="un0" value="' + esc(v.name) + '" autocomplete="off"><label>อีเมล (ใช้เข้าสู่ระบบ)</label><input id="ue" type="email" autocapitalize="off" autocomplete="off" value="' + esc(v.email) + '"' + (self ? ' disabled' : '') + '>' +
+    '<label>บทบาท</label><select id="ur"' + (self ? ' disabled' : '') + '>' + Object.entries(ROLE_NAMES).map(([k, t]) => '<option value="' + k + '"' + (k === v.role ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>' +
+    '<label>สิทธิ์ (ปรับรายคนได้)</label><div id="upm">' + Object.entries(PERM_NAMES).map(([k, t]) => '<label class="check"><input type="checkbox" data-pm="' + k + '"><span>' + t + '</span></label>').join('') + '</div>' +
+    '<label>' + (u ? 'ตั้งรหัสผ่านใหม่ให้ (เว้นว่างถ้าไม่เปลี่ยน)' : 'รหัสผ่านเริ่มต้น (อย่างน้อย 8 ตัว)') + '</label><div class="row"><input class="grow" id="up" autocomplete="off" autocapitalize="off"><button id="urnd">🎲 สุ่ม</button></div>' +
+    (self ? '' : '<label class="check"><input type="checkbox" id="uon"' + (v.on ? ' checked' : '') + '><span>เปิดใช้งานบัญชี</span></label>') + '<p style="margin-top:12px"><button class="pri" style="width:100%" id="usave">💾 บันทึก</button></p>');
+  const boxes = [...document.querySelectorAll('[data-pm]')], fill = list => boxes.forEach(b => { b.checked = $('#ur').value === 'admin' || list.includes(b.dataset.pm); b.disabled = $('#ur').value === 'admin'; });
+  fill(v.perms);
+  $('#ur').onchange = () => fill(ROLE_SET[$('#ur').value]);
+  $('#urnd').onclick = () => $('#up').value = randomPass();
+  $('#usave').onclick = async () => {
+    const pass = $('#up').value.trim(), d = {op: 'save', orig: u ? u.email : '', email: val('ue'), name: val('un0'), role: $('#ur').value, perms: boxes.filter(b => b.checked).map(b => b.dataset.pm), on: self ? true : $('#uon').checked, pass};
+    if (!d.name || !d.email) return toast('กรอกชื่อและอีเมล');
+    if ((!u || pass) && pass.length < 8) return toast('รหัสผ่านต้องมีอย่างน้อย 8 ตัว');
+    const res = await call('users', d); if (!res) return;
+    USERS = res.users; close_();
+    if (self && pass) { toast('เปลี่ยนรหัสแล้ว เข้าสู่ระบบใหม่'); return login(); }
+    render();
+    if (pass) shareAccount(d); else toast('บันทึกแล้ว');
+  };
+}
+function shareAccount(d) { // ส่งให้เจ้าของบัญชีเอง รหัสนี้จะไม่แสดงอีก
+  const text = 'ระบบคลังวัสดุ\n' + location.href.split(/[?#]/)[0] + '\nอีเมล: ' + d.email + '\nรหัสผ่านชั่วคราว: ' + d.pass + '\nเข้าแล้วเปลี่ยนรหัสได้ที่ เมนู → บัญชีของฉัน';
+  modal('<h2>บันทึกแล้ว ✅</h2><p class="sub">ส่งข้อความนี้ให้ ' + esc(d.name) + ' โดยตรง รหัสผ่านจะไม่แสดงอีก</p><pre class="card" style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:10px 0">' + esc(text) + '</pre><button class="pri" style="width:100%" id="ucp">📋 คัดลอกข้อความ</button>');
+  $('#ucp').onclick = () => navigator.clipboard ? navigator.clipboard.writeText(text).then(() => toast('คัดลอกแล้ว'), () => toast('คัดลอกไม่ได้ ให้กดค้างที่ข้อความแทน')) : toast('กดค้างที่ข้อความเพื่อคัดลอก');
 }
 
 /* ---------- สแกน ---------- */
@@ -705,6 +818,7 @@ function unknown(code, then) {
 
 /* ---------- ตะกร้ารับ/เบิก ---------- */
 function addToCart(i, type) {
+  if (!can(type === 'in' ? 'receive' : 'issue')) return deny();
   if (cart.type !== type && cart.lines.length) {
     if (!confirm('มีรายการ' + (cart.type === 'in' ? 'รับเข้า' : 'เบิก') + 'ค้างอยู่ ต้องการล้างแล้วเริ่มใหม่หรือไม่')) return;
     cart.lines = [];
@@ -720,9 +834,10 @@ const WIDE = matchMedia('screen and (min-width:900px) and (min-height:500px)');
 let cartQ = '', pickTop = 0;
 WIDE.addEventListener('change', () => { if (tab === 'cart' && !pubMode) render(); });
 function cartView() {
+  if (!can(cart.type === 'in' ? 'receive' : 'issue')) cart = {type: cart.type === 'in' ? 'out' : 'in', lines: [], reqId: uid()};
   const isIn = cart.type === 'in', m = cart.meta || (cart.meta = {date: today(), party: '', doc: '', note: ''});
   const f = (k, label, type, extra) => '<label>' + label + '</label><input data-m="' + k + '" type="' + (type || 'text') + '" value="' + esc(m[k]) + '" ' + (extra || '') + '>';
-  $('#view').innerHTML = '<div class="row"><button class="grow ' + (!isIn ? 'out' : '') + '" id="tout">➖ เบิก / ตัดสต๊อก</button><button class="grow ' + (isIn ? 'in' : '') + '" id="tin">➕ รับเข้า</button></div>' +
+  $('#view').innerHTML = '<div class="row"><button class="grow ' + (!isIn ? 'out' : '') + '" data-p="issue" id="tout">➖ เบิก / ตัดสต๊อก</button><button class="grow ' + (isIn ? 'in' : '') + '" data-p="receive" id="tin">➕ รับเข้า</button></div>' +
     '<div class="cartgrid"><section class="pickcol"><h2 class="d-only">🔍 ค้นหารายการ</h2>' +
     '<div class="row"><input class="grow" id="cq" type="search" placeholder="🔍 พิมพ์ชื่อวัสดุเพื่อเพิ่ม" value="' + esc(cartQ) + '"><button class="sq pri" id="cs" aria-label="สแกน">' + SCAN_ICON + '</button></div>' +
     (isIn ? '<p style="margin-top:8px"><button class="pri" style="width:100%" id="bill">🧾 สแกนใบส่งของ (เติมสต๊อก)</button></p>' : '') +
@@ -1086,6 +1201,7 @@ function shrink(file, size, q) {
   });
 }
 function photo(i) {
+  if (!can('items')) return deny();
   modal('<h2>🖼️ รูปภาพ</h2><p class="name">' + esc(i.label || i.name) + '</p><div style="text-align:center;margin:10px 0">' + pic(i, 'big') + '</div>' +
     '<button class="pri" style="width:100%" id="pcam">📸 ถ่ายรูปใหม่</button><p style="margin-top:8px"><button style="width:100%" id="pfile">🗂️ เลือกจากคลังภาพ</button></p>' +
     (i.img ? '<p style="margin-top:8px"><button class="out" style="width:100%" id="pdel">🗑️ ลบรูป</button></p>' : '') +
@@ -1097,7 +1213,7 @@ function photo(i) {
 }
 
 /* ===== สแกนใบส่งของ ===== */
-function startBill() { if (cart.type !== 'in') cart = {type: 'in', lines: [], reqId: uid()}; go('cart'); billScan(); }
+function startBill() { if (!can('receive')) return deny(); if (cart.type !== 'in') cart = {type: 'in', lines: [], reqId: uid()}; go('cart'); billScan(); }
 function billScan() {
   modal('<h2>🧾 สแกนใบส่งของ</h2><p class="sub">ถ่ายให้ตรง สว่าง เห็นทั้งใบ แล้วตรวจผลก่อนบันทึกทุกครั้ง</p>' +
     '<p style="margin-top:12px"><button class="pri" style="width:100%" id="bshot">📸 ถ่ายรูปใบส่งของ</button></p><p style="margin-top:8px"><button style="width:100%" id="bpick">🗂️ เลือกจากคลังภาพ</button></p>' +
@@ -1182,29 +1298,31 @@ const myName = () => store.get('me', '');
 /* ---------- เมนู ---------- */
 const NAV = [['home', '🏠', 'หน้าแรก', ''], ['items', '🧰', 'วัสดุ', ''], ['do', '➕', 'ทำรายการ', 'fab'], ['tools', '🛠️', 'เครื่องมือ', ''], ['menu', '☰', 'เมนู', 'm-only'],
   ['cart', '🛒', 'เบิก / รับเข้า', 'd-only'], ['count', '📋', 'นับสต๊อก', 'd-only'], ['requests', '📨', 'คำขอเบิก/ยืม', 'd-only'], ['report', '🖨️', 'รายงาน', 'd-only']];
-function go(t) { if (t !== tab) closeScan(); tab = t; render(); scrollTo(0, 0); if (t === 'requests') pullNow(5000); }
+const NAV_PERM = {cart: 'cart', count: 'count', loan: 'issue', users: 'admin'};
+function go(t) { if (NAV_PERM[t] && !can(NAV_PERM[t])) return deny(); if (t !== tab) closeScan(); tab = t; render(); scrollTo(0, 0); if (t === 'requests') pullNow(5000); }
 function render() {
   $('#view').classList.toggle('still', still);
   if (pubMode) return renderPublic();
+  markPerms(); if (NAV_PERM[tab] && !can(NAV_PERM[tab])) tab = 'home';
   document.body.classList.remove('pub');
   const n = openReqs().length, dot = k => n && (k === 'menu' || k === 'requests') ? '<em class="dot">' + n + '</em>' : '';
   $('#nav').innerHTML = '<div class="brand">' + $('header .logo').innerHTML + '</div>' +
-    NAV.map(x => '<button class="' + x[3] + (tab === x[0] || tab === 'labels' && x[0] === 'items' ? ' on' : '') + '" onclick="go(\'' + x[0] + '\')"><span>' + x[1] + '</span>' + (ICONS[x[0]] || ICONS.home) + x[2] + dot(x[0]) + '</button>').join('') +
-    '<button class="adm" onclick="openOrg()">' + ICONS.org + 'ไปหน้าเว็บงานอำนวยการ</button><button class="adm" onclick="adminLogin()">' + ICONS.gear + 'ผู้ดูแลระบบ</button><button class="adm out-btn" onclick="logout()">' + ICONS.exit + 'ออกจากระบบ</button><small class="ver">v' + APP_VERSION + '</small>';
-  ({home, items: itemsView, cart: cartView, count: countView, labels: labelsView, report: reportView, do: doView, tools: toolsView, menu: menuView, requests: requestsView, loan: loanView, ask: askView})[tab]();
+    NAV.map(x => '<button' + (NAV_PERM[x[0]] ? ' data-p="' + NAV_PERM[x[0]] + '"' : '') + ' class="' + x[3] + (tab === x[0] || tab === 'labels' && x[0] === 'items' ? ' on' : '') + '" onclick="go(\'' + x[0] + '\')"><span>' + x[1] + '</span>' + (ICONS[x[0]] || ICONS.home) + x[2] + dot(x[0]) + '</button>').join('') +
+    '<button class="adm' + (tab === 'users' ? ' on' : '') + '" data-p="admin" onclick="go(\'users\')">' + ico('M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 14 0v1M17 4a4 4 0 0 1 0 7M19 14a5 5 0 0 1 3 5v2') + 'ผู้ใช้และสิทธิ์</button><button class="adm" data-p="me" onclick="myAccount()">' + ico('M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21v-1a8 8 0 0 1 16 0v1') + 'บัญชีของฉัน</button><button class="adm" onclick="openOrg()">' + ICONS.org + 'ไปหน้าเว็บงานอำนวยการ</button><button class="adm" data-p="admin" onclick="adminLogin()">' + ICONS.gear + 'ตั้งค่าระบบ</button><button class="adm out-btn" onclick="logout()">' + ICONS.exit + 'ออกจากระบบ</button><small class="ver">v' + APP_VERSION + '</small>';
+  ({home, items: itemsView, cart: cartView, count: countView, labels: labelsView, report: reportView, do: doView, tools: toolsView, menu: menuView, requests: requestsView, loan: loanView, ask: askView, users: usersView})[tab]();
   drawHits();
 }
-const bigBtn = (cls, icon, label, js, sub) => '<button class="big ' + cls + '" onclick="' + js + '"><i>' + icon + '</i><b>' + label + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</button>';
+const bigBtn = (cls, icon, label, js, sub, p) => '<button' + (p ? ' data-p="' + p + '"' : '') + ' class="big ' + cls + '" onclick="' + js + '"><i>' + icon + '</i><b>' + label + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</button>';
 function doView() {
-  $('#view').innerHTML = '<h2>📦 วัสดุ · เบิกใช้ ไม่ต้องคืน</h2><div class="two">' + bigBtn('mat', '➖', 'เบิกวัสดุ', "startTx('out')") + bigBtn('mat', '➕', 'รับเข้าวัสดุ', "startTx('in')") + '</div>' +
-    '<h2>🛠️ เครื่องมือช่าง · ยืมแล้วต้องคืน</h2><div class="two">' + bigBtn('tl', '📤', 'ยืมเครื่องมือ', "go('loan')") + bigBtn('tl', '📥', 'คืนเครื่องมือ', "toolFilter='ถูกยืม';go('tools')") + '</div>' +
-    '<h2>อื่นๆ</h2><div class="two">' + bigBtn('', '📝', 'ใบคำขอตามงาน', "go('ask')") + bigBtn('', SCAN_ICON, NOCAM ? 'ค้นหาบาร์โค้ด' : 'สแกนบาร์โค้ด', 'toggleScan()') + bigBtn('', '🧾', 'สแกนใบส่งของ', 'startBill()') + bigBtn('', '📋', 'นับสต๊อก', "go('count')") + '</div>';
+  $('#view').innerHTML = '<h2>📦 วัสดุ · เบิกใช้ ไม่ต้องคืน</h2><div class="two">' + bigBtn('mat', '➖', 'เบิกวัสดุ', "startTx('out')", '', 'issue') + bigBtn('mat', '➕', 'รับเข้าวัสดุ', "startTx('in')", '', 'receive') + '</div>' +
+    '<h2>🛠️ เครื่องมือช่าง · ยืมแล้วต้องคืน</h2><div class="two">' + bigBtn('tl', '📤', 'ยืมเครื่องมือ', "go('loan')", '', 'issue') + bigBtn('tl', '📥', 'คืนเครื่องมือ', "toolFilter='ถูกยืม';go('tools')", '', 'issue') + '</div>' +
+    '<h2>อื่นๆ</h2><div class="two">' + bigBtn('', '📝', 'ใบคำขอตามงาน', "go('ask')") + bigBtn('', SCAN_ICON, NOCAM ? 'ค้นหาบาร์โค้ด' : 'สแกนบาร์โค้ด', 'toggleScan()') + bigBtn('', '🧾', 'สแกนใบส่งของ', 'startBill()', '', 'receive') + bigBtn('', '📋', 'นับสต๊อก', "go('count')", '', 'count') + '</div>';
 }
-function startTx(t) { if (cart.type !== t) cart = {type: t, lines: [], reqId: uid()}; go('cart'); }
+function startTx(t) { if (!can(t === 'in' ? 'receive' : 'issue')) return deny(); if (cart.type !== t) cart = {type: t, lines: [], reqId: uid()}; go('cart'); }
 function menuView() {
   const n = openReqs().length;
-  $('#view').innerHTML = '<div class="two">' + bigBtn('', '📨', 'คำขอเบิก/ยืม', "go('requests')", n ? n + ' รายการรอดำเนินการ' : '') + bigBtn('', '📋', 'นับสต๊อก', "go('count')") +
-    bigBtn('', '🖨️', 'รายงาน', "go('report')") + bigBtn('', '🏛️', 'เว็บงานอำนวยการ', 'openOrg()') + bigBtn('', '⚙️', 'ผู้ดูแลระบบ', 'adminLogin()') +
+  $('#view').innerHTML = '<div class="two">' + bigBtn('', '📨', 'คำขอเบิก/ยืม', "go('requests')", n ? n + ' รายการรอดำเนินการ' : '') + bigBtn('', '📋', 'นับสต๊อก', "go('count')", '', 'count') +
+    bigBtn('', '🖨️', 'รายงาน', "go('report')") + bigBtn('', '🏛️', 'เว็บงานอำนวยการ', 'openOrg()') + bigBtn('', '👥', 'ผู้ใช้งานและสิทธิ์', "go('users')", '', 'admin') + bigBtn('', '⚙️', 'ตั้งค่าระบบ', 'adminLogin()', '', 'admin') + bigBtn('', '👤', 'บัญชีของฉัน', 'myAccount()', ME && ME.temp ? 'ควรเปลี่ยนรหัสผ่าน' : '', 'me') +
     bigBtn('', '👀', 'หน้าสาธารณะ', 'showPublic()') + bigBtn('', '🔗', 'คัดลอกลิงก์สาธารณะ', 'copyPublic()') + '</div><p style="margin-top:14px"><button class="logout" onclick="logout()">🚪 ออกจากระบบ</button></p>';
 }
 function copyPublic() {
@@ -1212,7 +1330,7 @@ function copyPublic() {
   const show = () => modal('<h2>🔗 ลิงก์สาธารณะ</h2><input value="' + esc(u) + '" readonly onfocus="this.select()">');
   navigator.clipboard ? navigator.clipboard.writeText(u).then(() => toast('คัดลอกลิงก์แล้ว'), show) : show();
 }
-function logout() { if (!confirm('ออกจากระบบบนเครื่องนี้?')) return; pin = ''; if (HUB) setHub(null); else store.set('pin', ''); DB = {items: [], moves: [], staff: []}; loaded = false; rawDb = ''; idb.del('db'); cart = {type: 'out', lines: [], reqId: uid()}; cartQ = ''; showPublic(); }
+function logout() { if (!confirm('ออกจากระบบบนเครื่องนี้?')) return; pin = ''; if (HUB) setHub(null); else store.set('pin', ''); setMe(null); USERS = null; DB = {items: [], moves: [], staff: []}; loaded = false; rawDb = ''; idb.del('db'); cart = {type: 'out', lines: [], reqId: uid()}; cartQ = ''; showPublic(); }
 
 /* ---------- หน้าแรก: สถิติ ---------- */
 function home() {
@@ -1257,7 +1375,7 @@ function countUp() {
 /* ---------- เครื่องมือ ---------- */
 let toolFilter = '', toolQuery = '';
 function toolsView() {
-  $('#view').innerHTML = '<div class="row"><input class="grow" id="tq" type="search" placeholder="🔍 ชื่อ / รหัส / ผู้ยืม" value="' + esc(toolQuery) + '"><button class="sq" id="tsc" aria-label="สแกน">' + SCAN_ICON + '</button><button class="sq pri" id="tadd" aria-label="เพิ่มเครื่องมือ">＋</button></div><div class="chips" id="tchips"></div><div class="grid" id="tlist"></div>';
+  $('#view').innerHTML = '<div class="row"><input class="grow" id="tq" type="search" placeholder="🔍 ชื่อ / รหัส / ผู้ยืม" value="' + esc(toolQuery) + '"><button class="sq" id="tsc" aria-label="สแกน">' + SCAN_ICON + '</button><button class="sq pri" data-p="items" id="tadd" aria-label="เพิ่มเครื่องมือ">＋</button></div><div class="chips" id="tchips"></div><div class="grid" id="tlist"></div>';
   const draw = () => {
     $('#tchips').innerHTML = ['', 'ว่าง', 'ถูกยืม', 'รอตรวจรับ', 'รอซ่อม', 'เลิกใช้'].map(s => '<button data-s="' + s + '" class="' + (toolFilter === s ? 'on' : '') + '">' + (s || 'ทั้งหมด') + ' ' + toolsAll().filter(t => !s || t.status === s).length + '</button>').join('');
     const q = toolQuery.trim().toLowerCase();
@@ -1277,16 +1395,16 @@ function toolsView() {
 }
 const toolCard = t => '<div class="card tcard" data-c="' + esc(t.code) + '"><div class="row">' + toolPic(t) + '<div class="grow"><div class="name">' + esc(t.name) + '</div><div class="sub">' + esc(t.code) + ' · ' + esc(t.cat) + '</div>' + stBadge(t.status) + (overdue(t) ? ' ' + badge('เกินกำหนด', 'none') : '') + '</div></div>' +
   (t.holder ? '<div class="who">อยู่กับ <b>' + esc(t.holder) + '</b><br>ใช้ในงาน ' + esc(t.job) + '<br><span class="sub">ยืม ' + shortDate(t.since) + ' · กำหนดคืน ' + shortDate(t.due) + '</span></div>' : '') +
-  (t.status === 'ว่าง' ? '<button class="tlbtn" data-a="lend">📤 ยืม</button>' : t.status === 'ถูกยืม' || t.status === 'รอตรวจรับ' ? '<button class="in" data-a="back">📥 รับคืน</button>' : '') + '</div>';
+  (t.status === 'ว่าง' ? '<button class="tlbtn" data-p="issue" data-a="lend">📤 ยืม</button>' : t.status === 'ถูกยืม' || t.status === 'รอตรวจรับ' ? '<button class="in" data-p="issue" data-a="back">📥 รับคืน</button>' : '') + '</div>';
 function toolDetail(code) {
   const t = tool(code); if (!t) return;
   const hist = (DB.loans || []).filter(l => l.code === t.code).reverse(), uses = hist.filter(l => l.type === 'ยืม');
   const days = uses.reduce((a, l) => a + daysBetween(l.date, l.back || today()), 0);
   const age = t.start ? daysBetween(t.start, today()) : null;
-  modal('<h2>' + esc(t.name) + '</h2><div style="text-align:center">' + toolPic(t, 'big') + '<p><button id="tph">📷 เปลี่ยนรูป</button></p></div><p>' + esc(t.code) + ' · ' + esc(t.cat) + ' ' + stBadge(t.status) + '</p>' +
+  modal('<h2>' + esc(t.name) + '</h2><div style="text-align:center">' + toolPic(t, 'big') + '<p><button data-p="items" id="tph">📷 เปลี่ยนรูป</button></p></div><p>' + esc(t.code) + ' · ' + esc(t.cat) + ' ' + stBadge(t.status) + '</p>' +
     (t.holder ? '<div class="who">อยู่กับ <b>' + esc(t.holder) + '</b><br>ใช้ในงาน ' + esc(t.job) + '<br>กำหนดคืน ' + shortDate(t.due) + '</div>' : '') +
     '<div class="two" style="margin-top:8px"><div class="stat c1"><span>อายุใช้งาน</span><b>' + (age == null ? '-' : age >= 365 ? (age / 365).toFixed(1) + ' ปี' : age + ' วัน') + '</b></div><div class="stat c6"><span>ถูกยืม</span><b>' + uses.length + ' ครั้ง</b></div><div class="stat c3"><span>รวมวันใช้งาน</span><b>' + days + ' วัน</b></div><div class="stat c2"><span>ส่งซ่อม</span><b>' + hist.filter(l => /→ รอซ่อม/.test(l.cond)).length + ' ครั้ง</b></div></div>' +
-    '<div class="row wrap" style="margin-top:8px">' + (t.status === 'ว่าง' ? '<button class="tlbtn" id="tl">📤 ยืม</button>' : t.holder ? '<button class="in" id="tr">📥 รับคืน</button>' : '') + '<button id="ted">✏️ แก้ไข</button><button id="tlb">🏷️ ป้าย</button></div>' +
+    '<div class="row wrap" style="margin-top:8px">' + (t.status === 'ว่าง' ? '<button class="tlbtn" data-p="issue" id="tl">📤 ยืม</button>' : t.holder ? '<button class="in" data-p="issue" id="tr">📥 รับคืน</button>' : '') + '<button data-p="items" id="ted">✏️ แก้ไข</button><button id="tlb">🏷️ ป้าย</button></div>' +
     '<h2>ประวัติการใช้งาน</h2>' + (hist.slice(0, 20).map(l => '<div class="li"><div class="grow">' + (l.type === 'ยืม' ? esc(l.who) + ' · ' + esc(l.job) : esc(l.cond)) + '<div class="sub">' + shortDate(l.date) + (l.type === 'ยืม' ? ' – ' + (l.back ? shortDate(l.back) : 'ยังไม่คืน') + (l.cond ? ' · ' + esc(l.cond) : '') : '') + ' ' + esc(l.no) + '</div></div></div>').join('') || '<p class="sub">ยังไม่มีประวัติ</p>'));
   $('#tph').onclick = () => photo({name: t.code, label: t.name, img: PHOTOS[t.code] || ''});
   if ($('#tl')) $('#tl').onclick = () => { close_(); addLoan(t); };
@@ -1308,6 +1426,7 @@ function toolForm(t) {
   };
 }
 function returnForm(t) {
+  if (!can('issue')) return deny();
   modal('<h2>📥 รับคืนเครื่องมือ</h2><p class="name">' + esc(t.name) + ' (' + esc(t.code) + ')</p><p class="sub">ผู้ยืม ' + esc(t.holder) + ' · ' + esc(t.job) + '</p><label>สภาพตอนคืน</label><input id="rc" value="ปกติ"><label>ผู้รับคืน</label><input id="rs" list="staff" value="' + esc(myName()) + '">' + staffList() +
     '<div class="two" style="margin-top:12px"><button class="pri" id="rok">✅ รับคืน พร้อมใช้</button><button class="out" id="rfix">🔧 รับคืน ส่งซ่อม</button></div>');
   const save = async status => {
@@ -1336,6 +1455,7 @@ function sigPad(root) {
 /* ---------- ยืมเครื่องมือ ---------- */
 let loanCart = {codes: [], who: '', job: '', due: '', reqId: uid()};
 function addLoan(t) {
+  if (!can('issue')) return deny();
   if (t.status !== 'ว่าง') return toast(t.name + ' ' + t.status);
   if (!loanCart.codes.includes(t.code)) loanCart.codes.push(t.code);
   toast('เพิ่มในใบยืม: ' + t.name);
@@ -1417,7 +1537,7 @@ function askView() {
 }
 
 /* ---------- คำขอ (ฝั่งเจ้าหน้าที่) ---------- */
-let reqSeg = 'open'; // open = รอจัดของ, all = คำขอทั้งหมด, done = ใบเบิก/ใบยืมที่จ่ายแล้ว
+let reqSeg = 'open'; // open = รอจัดของ, buy = งานจัดซื้อ, all = คำขอทั้งหมด, done = ใบเบิก/ใบยืมที่จ่ายแล้ว
 const reqSt = q => badge(q.status, q.status === 'เสร็จสิ้น' ? 'ok' : q.status === 'ยกเลิก' ? 'na' : q.status === 'ใหม่' ? 'busy' : 'low') + (q.buy ? ' ' + badge(q.buy, q.buy === 'ของเข้าแล้ว' ? 'ok' : q.buy === 'ไม่อนุมัติ' ? 'none' : 'low') : '');
 const lineText = l => esc(l.name) + ' ' + (l.done ? l.done + '/' : '') + l.qty + ' ' + esc(l.unit);
 /** ใบเบิกและใบยืมที่จ่ายของแล้ว ใหม่สุดก่อน (รวมใบที่เจ้าหน้าที่เบิกให้เองโดยไม่มีคำขอ) */
@@ -1446,23 +1566,26 @@ function openSlip(no) {
     go('report');
   };
 }
+const needBuy = q => q.buy && q.buy !== 'ของเข้าแล้ว' && q.buy !== 'ไม่อนุมัติ' && q.status !== 'ยกเลิก';
 function requestsView() {
-  const all = (DB.requests || []).slice().reverse(), open = openReqs().reverse(), done = slips();
+  const all = (DB.requests || []).slice().reverse(), open = openReqs().reverse(), done = slips(), buys = all.filter(needBuy);
   const seg = (k, label, n) => '<button data-seg="' + k + '" class="' + (reqSeg === k ? 'on' : '') + '">' + label + ' ' + n + '</button>';
   const reqCard = q => '<div class="card" data-no="' + esc(q.no) + '"><div class="row"><b class="grow">' + esc(q.no) + '</b><span class="sub">' + shortDate(q.date) + '</span></div><div>' + esc(q.who) + ' · ' + esc(q.job) + '</div><div class="sub">' + q.lines.map(lineText).join(', ') + '</div>' + reqSt(q) + '</div>';
   const grid = list => '<div class="grid">' + list.join('') + '</div>';
   let body;
   if (!loaded) body = '<div class="card">' + (fails ? 'โหลดข้อมูลไม่สำเร็จ กด "ลองใหม่" ด้านบน' : '⏳ กำลังโหลดข้อมูล...') + '</div>';
   else if (reqSeg === 'done') body = done.length ? grid(done.slice(0, 100).map(slipCard)) : '<div class="card">ยังไม่มีใบเบิกหรือใบยืม</div>';
+  else if (reqSeg === 'buy') body = buys.length ? grid(buys.map(reqCard)) : '<div class="card">ไม่มีเรื่องจัดซื้อค้าง 🎉</div>';
   else if (reqSeg === 'all') body = all.length ? grid(all.map(reqCard)) : '<div class="card">ยังไม่มีคำขอที่ส่งเข้ามา</div>';
   else body = open.length ? grid(open.map(reqCard)) : '<div class="card">ไม่มีคำขอรอจัดของ 🎉<p class="sub">ใบที่เลือก "จ่ายทันที" จะตัดสต๊อกเลย จึงอยู่ในช่อง "จ่ายแล้ว"</p></div>' + (done.length ? '<h2>จ่ายแล้วล่าสุด</h2>' + grid(done.slice(0, 5).map(slipCard)) : '');
-  $('#view').innerHTML = '<h2>📨 คำขอเบิก/ยืม</h2><div class="seg">' + seg('open', 'รอจัดของ', open.length) + seg('all', 'คำขอทั้งหมด', all.length) + seg('done', 'จ่ายแล้ว', done.length) + '</div>' + body;
+  $('#view').innerHTML = '<h2>📨 คำขอเบิก/ยืม</h2><div class="seg">' + seg('open', 'รอจัดของ', open.length) + seg('buy', 'จัดซื้อ', buys.length) + seg('all', 'ทั้งหมด', all.length) + seg('done', 'จ่ายแล้ว', done.length) + '</div>' + body;
   $('#view').querySelectorAll('[data-seg]').forEach(b => b.onclick = () => { reqSeg = b.dataset.seg; render(); });
   $('#view').querySelectorAll('[data-no]').forEach(c => c.onclick = () => openReq(c.dataset.no));
   $('#view').querySelectorAll('[data-slip]').forEach(c => c.onclick = () => openSlip(c.dataset.slip));
 }
 function openReq(no) {
-  const q = DB.requests.find(x => x.no === no), closed = q.status === 'เสร็จสิ้น' || q.status === 'ยกเลิก';
+  const q = DB.requests.find(x => x.no === no), closed = q.status === 'เสร็จสิ้น' || q.status === 'ยกเลิก' || !can('issue'); // closed = จ่ายของไม่ได้
+  const over = q.status === 'ยกเลิก', buyOk = !over && (can('buy') || (can('issue') && !q.buy)), steps = [['', 'ไม่ต้องจัดซื้อ'], ['รอหัวหน้าแผนก'], ['รอหัวหน้างาน'], ['กำลังสั่งซื้อ'], ['ของเข้าแล้ว'], ['ไม่อนุมัติ']].slice(0, can('buy') ? 9 : 2);
   const rows = q.lines.map((l, k) => {
     const rest = l.qty - l.done, i = l.k === 'm' ? item(l.name) : null, t = l.k === 't' ? tool(l.code) : null;
     const can = l.k === 'm' ? (i ? (tracked(i) ? Math.max(0, Math.min(rest, i.stock)) : rest) : 0) : l.k === 't' ? (t && t.status === 'ว่าง' ? rest : 0) : 0;
@@ -1471,10 +1594,11 @@ function openReq(no) {
   }).join('');
   const hasTool = q.lines.some(l => l.k === 't' && l.done < l.qty);
   modal('<h2>' + esc(q.no) + '</h2><p>' + esc(q.who) + ' · ' + esc(q.job) + '<br><span class="sub">' + thDate(q.date) + '</span><br>' + reqSt(q) + '</p><table class="xl"><tr><th>รายการ</th><th>ขอ</th><th style="width:74px">จ่าย</th></tr>' + rows + '</table>' +
-    (closed ? '' : (hasTool ? '<label>กำหนดคืนเครื่องมือ</label><input id="qd" type="date" min="' + today() + '" value="' + addDays(1) + '">' : '') + '<label>ผู้จ่ายของ</label><input id="qs" list="staff" value="' + esc(myName()) + '">' + staffList() + sigBox('ลายเซ็นผู้รับของ') + '<button class="pri" style="width:100%" id="qok">✅ จ่ายของและบันทึก</button>' +
-      '<label>สถานะจัดซื้อ (ของที่ขาด)</label><select id="qb">' + [['', 'ไม่ต้องจัดซื้อ'], ['รอหัวหน้าแผนก'], ['รอหัวหน้างาน'], ['กำลังสั่งซื้อ'], ['ของเข้าแล้ว'], ['ไม่อนุมัติ']].map(o => '<option value="' + o[0] + '"' + (o[0] === q.buy ? ' selected' : '') + '>' + (o[1] || o[0]) + '</option>').join('') + '</select>') +
+    (closed ? '' : (hasTool ? '<label>กำหนดคืนเครื่องมือ</label><input id="qd" type="date" min="' + today() + '" value="' + addDays(1) + '">' : '') + '<label>ผู้จ่ายของ</label><input id="qs" list="staff" value="' + esc(myName()) + '">' + staffList() + sigBox('ลายเซ็นผู้รับของ') + '<button class="pri" style="width:100%" id="qok">✅ จ่ายของและบันทึก</button>') +
+    (buyOk ? '<label>สถานะจัดซื้อ (ของที่ขาด)</label><select id="qb">' + steps.map(o => '<option value="' + o[0] + '"' + (o[0] === q.buy ? ' selected' : '') + '>' + (o[1] || o[0]) + '</option>').join('') + '</select>' : '') +
     '<div class="row wrap" style="margin-top:8px"><button id="qpr">🖨️ ใบขอซื้อ</button>' + (closed ? '' : '<button class="out" id="qx">ยกเลิกคำขอ</button>') + '</div>');
   $('#qpr').onclick = () => { close_(); rep.kind = 'purchase'; rep.no = q.no; go('report'); };
+  if ($('#qb')) $('#qb').onchange = async e => { const v = e.target.value; if (await call('reqState', {no: q.no, buy: v})) { close_(); render(); openReq(q.no); } else e.target.value = q.buy; };
   if (closed) return;
   const sig = sigPad($('#modal')), rid = uid(); // กดซ้ำหลังเน็ตหลุดไม่จ่ายซ้ำ
   $('#qok').onclick = async () => {
@@ -1485,7 +1609,6 @@ function openReq(no) {
     store.set('me', val('qs'));
     if (await call('fulfill', {no: q.no, lines, sig: sig(), staff: val('qs'), date: today(), due: $('#qd') ? val('qd') : '', reqId: rid})) { close_(); render(); toast('จ่ายแล้ว ' + DB.doc); }
   };
-  $('#qb').onchange = async e => { if (await call('reqState', {no: q.no, buy: e.target.value})) { close_(); render(); openReq(q.no); } };
   $('#qx').onclick = async () => { if (confirm('ยกเลิกคำขอ ' + q.no + '?') && await call('reqState', {no: q.no, cancel: true})) { close_(); render(); } };
 }
 

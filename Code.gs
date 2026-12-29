@@ -16,7 +16,8 @@ const SH = {
   tools: 'เครื่องมือ',
   loans: 'ยืมคืน',
   reqs: 'คำขอ',
-  sigs: 'ลายเซ็นดิจิทัล'
+  sigs: 'ลายเซ็นดิจิทัล',
+  users: 'ผู้ใช้งาน'
 };
 const COL_BARCODE = 11; // คอลัมน์ K ของชีต "ชื่อสินค้า"
 const COL_TRACK = 12; // คอลัมน์ L: นับสต๊อก ใช่/ไม่
@@ -106,17 +107,26 @@ function doPost(e) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-/** ทางเข้าเดียวจากหน้าเว็บ ทุกคำสั่งต้องมี PIN */
+/** ทางเข้าเดียวจากหน้าเว็บ บุคลากรทั่วไปดูของและส่งคำขอได้โดยไม่ต้องเข้าสู่ระบบ ที่เหลือตรวจสิทธิ์ทุกคำสั่ง */
 function api(pin, action, data) {
   try {
     if (action === 'public') return { ok: true, data: sync_('pub', public_, data || {}) };
     if (action === 'request' || action === 'notifyReturn') return publicWrite_(action, data || {});
     if (action === 'sso') return { ok: true, data: hubOpen_((data || {}).t) };
     if (action === 'hubSummary') { hubTicket_((data || {}).t, 'stock', 'summary'); return { ok: true, data: hubSummary_() }; }
-    const who = checkPin_(pin);
-    if (who.role === 'view' && ['sig', 'load', 'images'].indexOf(action) < 0) throw new Error('บัญชีนี้มีสิทธิ์ดูข้อมูลอย่างเดียว');
+    if (action === 'login') return { ok: true, data: login_(data || {}) };
+    if (action === 'firstAdmin') return { ok: true, data: firstAdmin_(pin, data || {}) };
+    const who = auth_(pin);
+    data = data || {};
+    allow_(who, action, data);
+    if (action === 'myPass') return { ok: true, data: myPass_(who, data) };
+    if (action === 'users') return { ok: true, data: usersAdmin_(who, data) };
     if (action === 'sig') return { ok: true, data: sig_(data.no) };
-    if (action === 'load') return { ok: true, data: sync_('load', load_, Object.assign({ noImg: !(data && data.v === 2) }, data)) };
+    if (action === 'load') {
+      const all = sync_('load', load_, Object.assign({ noImg: data.v !== 2 }, data));
+      if (data.v === 2) all.me = me_(who);
+      return { ok: true, data: all };
+    }
     if (action === 'images') return { ok: true, data: images_() };
     if (action === 'bill') return { ok: true, data: bill_(data) };
     if (action === 'photo') {
@@ -141,7 +151,7 @@ function api(pin, action, data) {
       doc = key ? cache.get(key) : null;
       if (!doc) { // กันกดบันทึกซ้ำ
         try {
-          doc = fn(data) || '1';
+          doc = fn(data, who) || '1';
           SpreadsheetApp.flush();
           if (key) cache.put(key, doc, 21600);
         } finally { bump_(); }
@@ -212,6 +222,183 @@ function sync_(kind, build, d) {
   if (d.v !== 2 || d.fresh === true || d.img !== img) out.images = images_();
   out.imgRev = img;
   return out;
+}
+
+/* ======================================================================
+ * ผู้ใช้งานและสิทธิ์
+ * บัญชีอยู่ในชีต "ผู้ใช้งาน" รหัสผ่านเก็บแบบเข้ารหัส อ่านย้อนกลับไม่ได้
+ * ผู้ดูแลระบบทุกคนลืมรหัส: เปลี่ยนสถานะผู้ดูแลในชีตเป็น "ปิด" แล้วตั้งผู้ดูแลคนแรกใหม่ด้วย PIN เดิม
+ * ====================================================================== */
+const PERMS = ['issue', 'receive', 'count', 'items', 'buy']; // จัดของ-เบิก-ยืมคืน / รับเข้า / นับ-ปรับยอด / แก้ข้อมูลวัสดุและเครื่องมือ / จัดซื้อ
+const ROLES = { stock: 'เจ้าหน้าที่สต๊อก', buyer: 'เจ้าหน้าที่จัดซื้อ', admin: 'ผู้ดูแลระบบ' };
+const ROLE_PERMS = { stock: ['issue', 'receive', 'count', 'items'], buyer: ['receive', 'buy'], admin: PERMS };
+const BUY_START = 'รอหัวหน้าแผนก';
+const USER_COLS = ['อีเมล', 'ชื่อ', 'บทบาท', 'สิทธิ์', 'สถานะ', 'รหัสผ่าน (เข้ารหัส)', 'รุ่นบัญชี (ระบบจัดการ)', 'รหัสชั่วคราว', 'เข้าใช้ล่าสุด'];
+const SESSION_DAYS = 30;
+const NEED_LOGIN = 'หมดเวลาการเข้าใช้งาน กรุณาเข้าสู่ระบบใหม่';
+
+/** บัญชีทั้งหมด (ไม่มีรหัสผ่าน) */
+function users_() {
+  const cache = CacheService.getScriptCache(), hit = cache.get('users');
+  if (hit) return JSON.parse(hit);
+  const list = table_(SH.users, 9).map((r, i) => ({ row: i + 2, email: String(r[0]).trim().toLowerCase(), name: String(r[1]), role: Object.keys(ROLES).find(k => ROLES[k] === String(r[2]).trim()) || '',
+    perms: String(r[3]).split(',').map(x => x.trim()).filter(x => PERMS.indexOf(x) >= 0), on: String(r[4]).trim() === 'ใช้งาน', ver: String(r[6]), temp: String(r[7]) === 'ใช่',
+    last: r[8] instanceof Date ? iso_(r[8]) : String(r[8] || '') })).filter(u => u.email && u.role);
+  try { cache.put('users', JSON.stringify(list), CACHE_SEC); } catch (e) { Logger.log(e); }
+  return list;
+}
+function usersBump_() { SpreadsheetApp.flush(); CacheService.getScriptCache().remove('users'); bump_(); }
+function hasAdmin_() { return users_().some(u => u.on && u.role === 'admin'); }
+function permsOf_(u) { return u.role === 'admin' ? PERMS : u.perms; }
+function me_(who) { return { email: who.email || '', name: who.name || '', role: who.role, perms: who.perms, temp: !!who.temp, pin: !!who.pin }; }
+
+function secret_() {
+  const props = PropertiesService.getScriptProperties();
+  let k = props.getProperty('AUTH_KEY');
+  if (!k) { k = Utilities.getUuid() + Utilities.getUuid(); props.setProperty('AUTH_KEY', k); }
+  return k;
+}
+function same_(a, b) {
+  a = String(a); b = String(b);
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ (b.charCodeAt(i) || 0);
+  return !diff;
+}
+/** กุญแจอยู่ในพร็อพเพอร์ตี้ของสคริปต์ ไม่ได้อยู่ในชีต คนเห็นชีตจึงเดารหัสไม่ได้ */
+function passHash_(pass, salt) {
+  const key = secret_();
+  let h = salt + '|' + pass;
+  for (let i = 0; i < 100; i++) h = hubSign_(h, key);
+  return 'v2:' + salt + ':' + h;
+}
+function passOk_(pass, stored) {
+  const p = String(stored).split(':');
+  return same_(passHash_(pass, p[1] || 'x'), stored) && p[0] === 'v2';
+}
+function checkPass_(p) {
+  p = String(p || '');
+  if (p.length < 8 || p.length > 100) throw new Error('รหัสผ่านต้องมีอย่างน้อย 8 ตัว');
+  return p;
+}
+function checkEmail_(v) {
+  const e = String(v || '').trim().toLowerCase();
+  if (e.length > 120 || !/^[a-z0-9][^\s@,;'"]*@[^\s@,;'"]+\.[a-z]{2,}$/.test(e)) throw new Error('อีเมลไม่ถูกต้อง');
+  return e;
+}
+function token_(u) {
+  const body = Utilities.base64EncodeWebSafe(JSON.stringify({ e: u.email, v: u.ver, x: Date.now() + SESSION_DAYS * 864e5 }), Utilities.Charset.UTF_8);
+  return 'u.' + body + '.' + hubSign_(body, secret_());
+}
+function session_(u) {
+  const who = { email: u.email, name: u.name, role: u.role, perms: permsOf_(u), temp: u.temp };
+  return { token: token_(u), me: me_(who) };
+}
+
+function login_(d) {
+  const email = String(d.email || '').trim().toLowerCase().slice(0, 120), cache = CacheService.getScriptCache(), key = 'lf_' + Utilities.base64EncodeWebSafe(email, Utilities.Charset.UTF_8);
+  const fails = Number(cache.get(key) || 0), all = Number(cache.get('lf_all') || 0);
+  if (fails >= 8 || all >= 100) throw new Error('เข้าสู่ระบบผิดหลายครั้ง กรุณารอ 10 นาที');
+  const u = users_().find(x => x.email === email && x.on);
+  const ok = passOk_(String(d.pass || '').slice(0, 100), u ? sheet_(SH.users).getRange(u.row, 6).getValue() : 'v2:x:x');
+  if (!u || !ok) {
+    cache.put(key, String(fails + 1), 600); cache.put('lf_all', String(all + 1), 600);
+    throw new Error('อีเมลหรือรหัสผ่านไม่ถูกต้อง');
+  }
+  cache.remove(key);
+  sheet_(SH.users).getRange(u.row, 9).setValue("'" + today_());
+  return session_(u);
+}
+
+/** ตั้งผู้ดูแลคนแรกด้วย PIN เดิม ทำได้เฉพาะตอนยังไม่มีผู้ดูแลที่ใช้งานอยู่ */
+function firstAdmin_(pin, d) {
+  const l = lock_();
+  try {
+    CacheService.getScriptCache().remove('users');
+    if (hasAdmin_()) throw new Error('มีผู้ดูแลระบบแล้ว ให้เข้าสู่ระบบด้วยอีเมล');
+    checkPin_(pin);
+    const ss = SpreadsheetApp.getActive();
+    if (!ss.getSheetByName(SH.users)) { const t = ss.insertSheet(SH.users); t.appendRow(USER_COLS); t.setFrozenRows(1); }
+    const email = checkEmail_(d.email), old = users_().find(u => u.email === email);
+    writeUser_(old ? old.row : 0, { email: email, name: need_(d.name, 'ชื่อ'), role: 'admin', perms: PERMS, on: true, pass: checkPass_(d.pass), temp: false });
+    usersBump_();
+    return session_(users_().find(u => u.email === email));
+  } finally { l.releaseLock(); }
+}
+
+/** row = 0 คือเพิ่มใหม่ / ไม่ส่ง pass = ใช้รหัสเดิม */
+function writeUser_(row, u) {
+  const sh = sheet_(SH.users);
+  row = row || sh.getLastRow() + 1;
+  ensureRows_(sh, row);
+  sh.getRange(row, 1, 1, 5).setValues([[u.email, safe_(u.name), ROLES[u.role], u.perms.join(','), u.on ? 'ใช้งาน' : 'ปิด']]);
+  if (u.pass) sh.getRange(row, 6, 1, 3).setValues([[passHash_(u.pass, Utilities.getUuid()), Utilities.getUuid(), u.temp ? 'ใช่' : '']]);
+}
+
+function myPass_(who, d) {
+  if (!who.email) throw new Error('บัญชีนี้เปลี่ยนรหัสผ่านที่นี่ไม่ได้');
+  const l = lock_();
+  try {
+    const u = users_().find(x => x.email === who.email), cache = CacheService.getScriptCache(), key = 'pf_' + u.ver, fails = Number(cache.get(key) || 0);
+    if (fails >= 8) throw new Error('ใส่รหัสเดิมผิดหลายครั้ง กรุณารอ 10 นาที');
+    if (!passOk_(String(d.old || '').slice(0, 100), sheet_(SH.users).getRange(u.row, 6).getValue())) { cache.put(key, String(fails + 1), 600); throw new Error('รหัสผ่านเดิมไม่ถูกต้อง'); }
+    if (d.old === d.pass) throw new Error('รหัสใหม่ต้องไม่ซ้ำรหัสเดิม');
+    writeUser_(u.row, Object.assign({}, u, { pass: checkPass_(d.pass), temp: false }));
+    usersBump_();
+    return session_(users_().find(x => x.email === who.email));
+  } finally { l.releaseLock(); }
+}
+
+function usersAdmin_(who, d) {
+  const out = () => ({ users: users_().map(u => ({ email: u.email, name: u.name, role: u.role, perms: permsOf_(u), on: u.on, temp: u.temp, last: u.last })) });
+  if (d.op !== 'save') { CacheService.getScriptCache().remove('users'); return out(); }
+  const l = lock_();
+  try {
+    CacheService.getScriptCache().remove('users');
+    const all = users_(), email = checkEmail_(d.email), orig = String(d.orig || ''), old = orig ? all.find(u => u.email === orig) : null;
+    if (orig && !old) throw new Error('ไม่พบบัญชีนี้');
+    if (all.some(u => u.email === email && u !== old)) throw new Error('มีบัญชีอีเมลนี้แล้ว');
+    if (!ROLES[d.role]) throw new Error('บทบาทไม่ถูกต้อง');
+    if (old && old.email === who.email && (d.role !== 'admin' || !d.on || email !== old.email)) throw new Error('แก้บทบาท อีเมล หรือปิดบัญชีของตัวเองไม่ได้ ให้ผู้ดูแลคนอื่นทำให้');
+    if (!old || d.pass) checkPass_(d.pass);
+    const u = { email: email, name: need_(d.name, 'ชื่อ'), role: d.role, on: !!d.on, perms: d.role === 'admin' ? PERMS : PERMS.filter(p => (d.perms || []).indexOf(p) >= 0), pass: d.pass, temp: true };
+    writeUser_(old ? old.row : 0, u);
+    if (old && !d.pass && (old.on !== u.on || old.email !== u.email)) sheet_(SH.users).getRange(old.row, 7).setValue(Utilities.getUuid()); // ให้เครื่องที่ค้างอยู่หลุดทันที
+    usersBump_();
+    return out();
+  } finally { l.releaseLock(); }
+}
+
+/** คำสั่งไหนต้องมีสิทธิ์อะไร คำสั่งที่ไม่อยู่ในนี้ใช้ไม่ได้ */
+function allow_(who, action, d) {
+  if (['load', 'images', 'sig', 'myPass'].indexOf(action) >= 0) return;
+  if (action === 'users') { if (who.role === 'admin') return; throw new Error('เฉพาะผู้ดูแลระบบ'); }
+  if (action === 'admin') { if (who.role === 'admin' || who.pin) return; throw new Error('เฉพาะผู้ดูแลระบบ'); }
+  const need = {
+    tx: d.type === 'in' ? ['receive'] : ['issue'], bill: ['receive'], count: ['count'], setCat: ['items'], photo: ['items'], toolSave: ['items'],
+    saveItem: d.orig ? ['items'] : ['items', 'receive'], loan: ['issue'], giveback: ['issue'], fulfill: ['issue'],
+    reqState: d.cancel ? ['issue'] : ['buy', 'issue'] }[action];
+  if (!need) throw new Error('ไม่รู้จักคำสั่ง');
+  if (!need.some(p => who.perms.indexOf(p) >= 0)) throw new Error('บัญชีนี้ไม่มีสิทธิ์ทำรายการนี้ ติดต่อผู้ดูแลระบบ');
+}
+
+/** คืน {role, perms, name, email} ของคนที่เรียก */
+function auth_(pin) {
+  pin = String(pin || '');
+  if (pin.indexOf('u.') === 0) {
+    const p = pin.split('.');
+    if (p.length !== 3 || p[1].length > 2000 || !same_(hubSign_(p[1], secret_()), p[2])) throw new Error(NEED_LOGIN);
+    const t = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(p[1])).getDataAsString('UTF-8'));
+    const u = t.x > Date.now() && users_().find(x => x.email === t.e && x.ver === t.v && x.on);
+    if (!u) throw new Error(NEED_LOGIN);
+    return { email: u.email, name: u.name, role: u.role, perms: permsOf_(u), temp: u.temp };
+  }
+  if (/^hub_/.test(pin)) {
+    const h = checkPin_(pin); // สิทธิ์จาก S-ONE: view ดูอย่างเดียว / staff ทำรายการได้ / admin ทั้งหมด
+    return { name: h.name, role: h.role, perms: h.role === 'view' ? [] : PERMS };
+  }
+  if (hasAdmin_()) throw new Error('เลิกใช้ PIN แล้ว กรุณาเข้าสู่ระบบด้วยอีเมล');
+  checkPin_(pin);
+  return { name: '', role: 'staff', perms: PERMS, pin: true };
 }
 
 function checkPin_(pin) {
@@ -780,10 +967,11 @@ function request_(d) {
   return no;
 }
 
-function reqState_(d) {
+function reqState_(d, who) {
   const row = reqRow_(d.no), sh = sheet_(SH.reqs);
   if (d.cancel) { sh.getRange(row, 5).setValue('ยกเลิก'); return ''; }
   if (['', 'รอหัวหน้าแผนก', 'รอหัวหน้างาน', 'กำลังสั่งซื้อ', 'ของเข้าแล้ว', 'ไม่อนุมัติ'].indexOf(d.buy) < 0) throw new Error('สถานะไม่ถูกต้อง');
+  if (who.perms.indexOf('buy') < 0 && (d.buy !== BUY_START || sh.getRange(row, 6).getValue())) throw new Error('ส่งเรื่องขอซื้อได้ ส่วนสถานะถัดไปเป็นหน้าที่เจ้าหน้าที่จัดซื้อ');
   sh.getRange(row, 6).setValue(d.buy);
   if (d.buy && !sh.getRange(row, 7).getValue()) sh.getRange(row, 7).setValue(docNo_('ซ', today_()));
   return '';
@@ -831,7 +1019,7 @@ function public_() {
   const tools = tools_().filter(t => t.status !== 'เลิกใช้').map(t => ({ code: t.code, name: t.name, cat: t.cat, status: t.status, holder: t.holder, job: t.job, due: t.due }));
   const reqs = requests_().slice(-30).reverse().map(q => ({ no: q.no, date: q.date, who: q.who, job: q.job, status: q.status, buy: q.buy,
     lines: q.lines.map(l => ({ name: l.name, qty: l.qty, unit: l.unit, done: l.done })) }));
-  return { items: items, tools: tools, requests: reqs };
+  return { items: items, tools: tools, requests: reqs, auth: hasAdmin_() ? 'email' : 'setup' };
 }
 
 function notifyMail_() {
