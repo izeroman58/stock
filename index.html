@@ -285,7 +285,7 @@ button+.sub{margin-top:3px}
 <script defer src="https://cdn.jsdelivr.net/npm/jsbarcode@3.12.3/dist/JsBarcode.all.min.js"></script>
 <script src="config.js"></script>
 <script>
-const APP_VERSION = '3.0.1'; // เพิ่มเลขนี้ทุกครั้งที่อัปเดต
+const APP_VERSION = '3.0.2'; // เพิ่มเลขนี้ทุกครั้งที่อัปเดต
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = {
@@ -676,6 +676,13 @@ function myAccount() {
 let USERS = null;
 function usersView() {
   $('#view').innerHTML = '<div class="row"><h2 class="grow">👥 ผู้ใช้งานและสิทธิ์</h2><button class="pri" id="uadd">＋ เพิ่มผู้ใช้</button></div><p class="sub" style="margin-bottom:8px">บุคลากรทั่วไปไม่ต้องมีบัญชี ดูของคงเหลือและส่งคำขอได้จากหน้าสาธารณะ</p><div class="grid" id="ulist"></div>';
+  if (!ME || ME.pin) { // หลังบ้านยังเป็นตัวเก่า หรือยังไม่ได้ตั้งผู้ดูแลคนแรก
+    $('#uadd').remove();
+    $('#ulist').innerHTML = ME ? '<div class="card"><b>ยังไม่มีผู้ดูแลระบบ</b><p class="sub">สร้างบัญชีผู้ดูแลคนแรกก่อน แล้วจึงเพิ่มเจ้าหน้าที่ได้</p><button class="pri" id="ufirst" style="margin-top:6px">ตั้งผู้ดูแลระบบคนแรก</button></div>' :
+      '<div class="card"><b>ยังเพิ่มผู้ใช้ไม่ได้ หลังบ้านเป็นเวอร์ชันเก่า</b><p class="sub">เปิด Apps Script วาง Code.gs ใหม่ แล้วทำให้ใช้งานได้เป็น "เวอร์ชันใหม่" จากนั้นโหลดหน้านี้อีกครั้ง</p></div>';
+    if (ME) $('#ufirst').onclick = loginSetup;
+    return;
+  }
   const draw = () => {
     if (!$('#ulist')) return;
     $('#ulist').innerHTML = USERS ? USERS.map((u, k) => '<div class="card usr' + (u.on ? '' : ' off') + '" data-k="' + k + '" role="button" tabindex="0"><div class="grow"><b>' + esc(u.name) + '</b><div class="sub">' + esc(u.email) + '</div>' + badge(ROLE_NAMES[u.role], u.role === 'admin' ? 'low' : 'busy') + (u.on ? '' : ' ' + badge('ปิดใช้งาน', 'none')) + (u.temp && u.on ? ' ' + badge('รหัสชั่วคราว', 'na') : '') + '<div class="sub">' + (u.role === 'admin' ? 'ทำได้ทุกอย่าง' : u.perms.map(p => PERM_NAMES[p]).join(' · ') || 'ดูข้อมูลอย่างเดียว') + '</div><div class="sub">เข้าใช้ล่าสุด ' + shortDate(u.last) + '</div></div><span>✏️</span></div>').join('') : '<div class="card">⏳ กำลังโหลด...</div>';
