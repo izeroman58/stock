@@ -311,7 +311,7 @@ button+.sub{margin-top:3px}
 <script defer src="https://cdn.jsdelivr.net/npm/jsbarcode@3.12.3/dist/JsBarcode.all.min.js"></script>
 <script src="config.js"></script>
 <script>
-const APP_VERSION = '3.1.0'; // เพิ่มเลขนี้ทุกครั้งที่อัปเดต
+const APP_VERSION = '3.1.1'; // เพิ่มเลขนี้ทุกครั้งที่อัปเดต
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = {
@@ -639,8 +639,9 @@ function editItem(i, code) {
     '<label>ชื่อวัสดุ</label><input id="en" value="' + esc(v.name) + '"' + (i && !full ? ' disabled' : '') + '>' +
     '<label>ประเภท</label><input id="ec" list="cats" value="' + esc(v.cat) + '">' +
     '<label>หน่วยนับ (แตะเลือก หรือเพิ่มหน่วยใหม่)</label><div class="units" id="ub"></div>' +
-    '<label class="check"><input type="checkbox" id="etr"' + (v.track !== false ? ' checked' : '') + '>ติดตามสต๊อกและแจ้งเตือนเมื่อใกล้หมด</label>' +
-    '<div class="row" id="mm">' + (full ? nf('est', i ? 'จำนวนปัจจุบัน' : 'จำนวนเริ่มต้น', i ? v.stock : '', i ? '' : '0') : '') + nf('emin', 'ขั้นต่ำ (จำเป็น)', v.min ?? '') + nf('emax', 'สูงสุด', v.max ?? '') + '</div>' +
+    '<label class="check"><input type="checkbox" id="etr"' + (v.track !== false ? ' checked' : '') + '>นับสต๊อกวัสดุนี้</label>' +
+    '<label class="check" id="eal0"><input type="checkbox" id="eal"' + (!i || v.min != null ? ' checked' : '') + '>แจ้งเตือนเมื่อใกล้หมด (ต้องมีขั้นต่ำ)</label>' +
+    '<div class="row" id="mm">' + (full ? nf('est', i ? 'จำนวนปัจจุบัน' : 'จำนวนเริ่มต้น', i ? v.stock : '', i ? '' : '0') : '') + nf('emin', 'ขั้นต่ำที่ควรมี', v.min ?? '') + nf('emax', 'สูงสุด', v.max ?? '') + '</div>' +
     (full ? '<div class="row">' + nf('epr', 'ราคาต่อหน่วย (บาท)', v.price ?? '', auto ? 'ราคารับเข้าล่าสุด ' + num2(auto) : 'ยังไม่มีราคา') + '</div><p class="sub">เว้นว่างไว้ ระบบใช้ราคารับเข้าล่าสุด · บุคคลทั่วไปไม่เห็นราคา</p>' : '') +
     '<label>บาร์โค้ด (เว้นว่างเพื่อให้ระบบสร้างให้)</label><div class="row"><input class="grow" id="eb" value="' + esc(v.code) + '"><button class="sq" id="es" aria-label="สแกน">📷</button></div>' +
     '<datalist id="cats">' + cats.map(x => '<option value="' + esc(x) + '">').join('') + '</datalist>' +
@@ -658,18 +659,18 @@ function editItem(i, code) {
     $('#uin').onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); use(); } };
   };
   const ids = {name: 'en', cat: 'ec', min: 'emin', max: 'emax', code: 'eb', stock: 'est', price: 'epr'};
-  const read = () => { const d = {unit, track: $('#etr').checked}; Object.entries(ids).forEach(([k, id]) => { if ($('#' + id)) d[k] = $('#' + id).value; }); return d; };
-  const track = () => $('#mm').style.display = $('#etr').checked ? '' : 'none';
-  $('#etr').onchange = track; track();
+  const read = () => { const d = {unit, track: $('#etr').checked}; Object.entries(ids).forEach(([k, id]) => { if ($('#' + id)) d[k] = $('#' + id).value; }); if (d.track && !$('#eal').checked) d.min = ''; return d; };
+  const track = () => { const on = $('#etr').checked; $('#mm').style.display = $('#eal0').style.display = on ? '' : 'none'; $('#emin').parentNode.style.display = $('#eal').checked ? '' : 'none'; };
+  $('#etr').onchange = $('#eal').onchange = track; track();
   if (NOCAM) $('#es').hidden = true;
-  $('#es').onclick = () => { const d = read(); scan(c => { close_(); editItem(i ? Object.assign({}, i, {unit: d.unit}) : null); if (!i) { unit = d.unit; } Object.entries(ids).forEach(([k, id]) => { if ($('#' + id) && d[k] !== undefined) $('#' + id).value = d[k]; }); $('#eb').value = c; $('#etr').checked = d.track; $('#etr').onchange(); if (!i && d.unit) { const b = [...document.querySelectorAll('#ub [data-u]')].find(x => x.dataset.u === d.unit); if (b) b.click(); } }); };
+  $('#es').onclick = () => { const d = read(), al = $('#eal').checked; scan(c => { close_(); editItem(i ? Object.assign({}, i, {unit: d.unit}) : null); if (!i) { unit = d.unit; } Object.entries(ids).forEach(([k, id]) => { if ($('#' + id) && d[k] !== undefined) $('#' + id).value = d[k]; }); $('#eb').value = c; $('#etr').checked = d.track; $('#eal').checked = al; $('#etr').onchange(); if (!i && d.unit) { const b = [...document.querySelectorAll('#ub [data-u]')].find(x => x.dataset.u === d.unit); if (b) b.click(); } }); };
   if ($('#edel')) $('#edel').onclick = () => delItem(i);
   $('#esave').onclick = async () => {
     if ($('#uin') && $('#uin').value.trim()) unit = $('#uin').value.trim();
     const d = Object.assign(read(), {orig: i && i.name, who: myName(), reqId: rid});
     if (!d.name.trim()) return toast('กรุณาระบุชื่อวัสดุ');
     if (!d.unit) return toast('กรุณาเลือกหน่วยนับ');
-    if (d.track && d.min === '') return toast('กรุณาระบุขั้นต่ำที่ควรมีในสต๊อก');
+    if (d.track && d.min === '') { if ($('#eal').checked) return toast('กรุณาระบุขั้นต่ำ หรือเอาติ๊กแจ้งเตือนออก'); d.track = 'นับ'; } // นับอย่างเดียว ไม่มีขั้นต่ำ
     if (i && d.stock !== undefined) { // ส่งเฉพาะเมื่อแก้จำนวน กันทับยอดที่คนอื่นเพิ่งเบิก
       if (d.stock === '' || Number(d.stock) === i.stock) delete d.stock;
       else { d.system = i.stock; if (!confirm('ปรับจำนวนจาก ' + i.stock + ' เป็น ' + d.stock + ' ' + d.unit + '?\nระบบจะบันทึกเป็นรายการปรับยอด')) return; }
@@ -685,9 +686,9 @@ function editItem(i, code) {
 /* ---------- ตั้งขั้นต่ำและราคาหลายรายการ บันทึกเองทีละช่อง ---------- */
 let quickF = 'min', quickQ = '';
 function quickView() {
-  const F = {min: ['ยังไม่ตั้งขั้นต่ำ', i => tracked(i) && i.min == null], price: ['ยังไม่มีราคา', i => !priceOf(i)], all: ['ทั้งหมด', () => true]};
+  const F = {min: ['ไม่แจ้งเตือน', i => tracked(i) && i.min == null], price: ['ยังไม่มีราคา', i => !priceOf(i)], all: ['ทั้งหมด', () => true]};
   if (!isNew()) { $('#view').innerHTML = '<div class="card"><b>ต้องอัปเดต Code.gs ก่อน</b><p class="sub">วาง Code.gs เวอร์ชัน 3.1 แล้วทำให้ใช้งานได้เป็นเวอร์ชันใหม่ จึงจะตั้งราคาและขั้นต่ำจากหน้านี้ได้</p></div>'; return; }
-  $('#view').innerHTML = '<h2>🔔 ขั้นต่ำและราคา</h2><p class="sub">พิมพ์แล้วบันทึกให้เอง เมื่อของเหลือเท่าหรือต่ำกว่าขั้นต่ำ ระบบจะแจ้งเตือนที่หน้าแรก</p><div class="seg" id="qseg"></div><input id="qq" type="search" placeholder="🔍 ค้นหาชื่อ / รหัส / ประเภท" value="' + esc(quickQ) + '"><div id="qlist"></div>';
+  $('#view').innerHTML = '<h2>🔔 ขั้นต่ำและราคา</h2><p class="sub">พิมพ์แล้วบันทึกให้เอง ของเหลือเท่าหรือต่ำกว่าขั้นต่ำ ระบบจะแจ้งเตือนที่หน้าแรก เว้นขั้นต่ำว่างไว้ = นับสต๊อกอย่างเดียว ไม่แจ้งเตือน</p><div class="seg" id="qseg"></div><input id="qq" type="search" placeholder="🔍 ค้นหาชื่อ / รหัส / ประเภท" value="' + esc(quickQ) + '"><div id="qlist"></div>';
   const seg = () => $('#qseg').innerHTML = Object.entries(F).map(([k, f]) => '<button data-f="' + k + '" class="' + (quickF === k ? 'on' : '') + '">' + f[0] + ' ' + DB.items.filter(f[1]).length + '</button>').join('');
   const draw = () => {
     seg();
@@ -1528,7 +1529,7 @@ function home() {
     '<div class="card anim"><h2>📊 รับเข้า / เบิก 6 เดือน (รายการ)</h2><div class="cols">' + series.map(s => '<div><div class="pair"><i class="in" style="height:' + (s.in * 90 / max) + 'px" title="รับ ' + s.in + '"></i><i class="ou" style="height:' + (s.out * 90 / max) + 'px" title="เบิก ' + s.out + '"></i></div><small>' + s.in + '/' + s.out + '<br>' + MON[Number(s.m.slice(5)) - 1] + ' ' + String(Number(s.m.slice(0, 4)) + 543).slice(-2) + '</small></div>').join('') + '</div><p class="sub"><span class="key in"></span>รับเข้า <span class="key ou"></span>เบิก</p></div>' +
     '<div class="card anim"><h2>🗂️ วัสดุตามหมวด</h2>' + catList.map(([c, n]) => '<div class="hb"><span>' + esc(c) + '</span><b>' + n + '</b><div><i style="width:' + (n * 100 / catList[0][1]) + '%"></i></div></div>').join('') + '</div>' +
     '<div class="card anim"><h2>🔥 เบิกบ่อยที่สุด</h2>' + (top.map(([n, c], k) => '<div class="li"><span class="grow">' + (k + 1) + '. ' + esc(n) + '</span><b>' + c + '</b></div>').join('') || '<p class="sub">ยังไม่มีประวัติเบิก</p>') + '</div>' +
-    '<div class="card anim"><h2>🔔 ต้องเติมของ</h2>' + (out.concat(low).slice(0, 8).map(i => '<div class="li"><span class="grow">' + esc(i.name) + '</span>' + badge(i.stock + ' ' + i.unit, status(i)[0]) + '</div>').join('') || '<p class="sub">ของครบทุกรายการ 🎉</p>') + (items.some(i => i.min == null) ? '<p style="margin-top:6px"><button data-p="items" onclick="quickF=\'min\';go(\'quick\')">ตั้งขั้นต่ำอีก ' + items.filter(i => i.min == null).length + ' รายการ ›</button></p>' : '') + '</div></div>';
+    '<div class="card anim"><h2>🔔 ต้องเติมของ</h2>' + (out.filter(i => i.min != null).concat(low).slice(0, 8).map(i => '<div class="li"><span class="grow">' + esc(i.name) + '</span>' + badge(i.stock + ' ' + i.unit, status(i)[0]) + '</div>').join('') || '<p class="sub">ไม่มีวัสดุที่ถึงขั้นต่ำ 🎉</p>') + '</div></div>';
   countUp();
 }
 /* ---------- สถิติและมูลค่า ---------- */
