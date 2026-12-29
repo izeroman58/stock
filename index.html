@@ -216,6 +216,52 @@ nav .brand,nav .ico,.d-only{display:none}
   .tablecard .zero{display:inline-block;min-width:70px;text-align:center}
 }
 @media screen and (min-width:900px) and (min-height:500px) and (max-height:880px){#nav button{padding:2px 14px;min-height:38px;line-height:1.15}#nav{gap:4px}nav button.out-btn{padding:8px 14px}nav .brand>*{max-width:60px;max-height:60px}}
+/* ---------- ระยะกระชับทั้งระบบ ---------- */
+.foot{display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;margin-top:auto}
+.foot button{position:relative;flex:none;min-height:30px;padding:2px 10px;font-size:13px;border-radius:9px;white-space:nowrap}
+.foot .plus{width:30px;padding:0;font-size:17px;background:var(--pri);color:#fff}.foot .badge{white-space:normal;min-width:0;overflow-wrap:anywhere;line-height:1.3}
+button+.sub{margin-top:3px}
+.foot button:after{content:'';position:absolute;inset:-6px -5px}
+@media screen{
+  body{line-height:1.4}
+  button{min-height:38px;padding:6px 12px;border-radius:11px}
+  input,select{min-height:40px;padding:6px 10px;border-radius:11px}
+  input[type=checkbox],input[type=radio]{min-height:20px}
+  label{margin:6px 0 2px}h2{margin:8px 0 6px}
+  header{margin-bottom:8px}
+  .card{padding:8px 10px;border-radius:14px}
+  .grid,.home{gap:6px}.two,.row{gap:6px}.tiles{gap:6px;margin-bottom:8px}.tile{border-radius:14px;padding:8px 12px}
+  .chips{gap:5px;padding:5px 0}.chips button{min-height:34px;padding:3px 10px}
+  .sq{width:38px;padding:0}.thumb:not(.fill):not(.big):not(.sm){width:48px;height:48px;border-radius:10px;font-size:24px}
+  .seg{gap:5px;margin:6px 0}.seg button{min-height:36px;padding:3px 2px}
+  .big{padding:10px 6px;border-radius:14px}.big i{font-size:26px;line-height:1.2}
+  .li{padding:4px 0}.pickrow{margin-top:4px;padding:4px 10px}.sug,.units{margin-top:4px}.who{padding:5px 8px;margin-top:5px}
+  .check{margin:6px 0}.modal>div{padding:14px}.catlist label{padding:5px 2px}
+  .cartgrid,.labgrid,.gallery{margin-top:6px}.gallery{gap:6px}.g{padding:6px;gap:2px;border-radius:12px}
+  .pubbar{gap:5px}.pubcats{padding:5px 0 0}
+  table.xl{margin:6px 0}
+}
+@media screen and (max-width:699px){
+  #app{padding:6px 6px 84px}
+  .pubbar button,.pub .seg button{min-height:36px}
+  .pubbar+.seg{gap:5px;margin:5px 0}
+  .pubcats button{min-height:32px;padding:3px 9px}
+  .gallery.mat,.gallery.tool{gap:5px;margin-top:5px}.gallery .g{padding:4px}
+  .foot .badge{margin:0;padding:1px 5px}
+  .foot button:not(.plus){padding:2px 6px;font-size:12px}
+}
+@media screen and (min-width:900px) and (min-height:500px){
+  #app{padding:12px 18px 20px}
+  header{padding-bottom:6px}header h1{font-size:26px;line-height:1.35}header p{font-size:14px;line-height:1.3}
+  header .acts{gap:6px}
+  .cartgrid,.labgrid{gap:12px}.dash{gap:8px;margin-bottom:8px}
+  .tiles .tile{min-height:72px}.legend div{padding:4px 12px;margin-bottom:5px}
+  .tablecard th{padding:4px 10px}.tablecard td{padding:3px 10px}
+  .grid .card .two button{min-height:32px;padding:2px 10px}
+  .pubtop{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}.pubtop .seg{margin:0}
+  .pubtop button{min-height:38px;font-size:15px}
+  .gallery.reqs{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+}
 </style>
 </head>
 <body>
@@ -239,7 +285,7 @@ nav .brand,nav .ico,.d-only{display:none}
 <script defer src="https://cdn.jsdelivr.net/npm/jsbarcode@3.12.3/dist/JsBarcode.all.min.js"></script>
 <script src="config.js"></script>
 <script>
-const APP_VERSION = '3.0.0'; // เพิ่มเลขนี้ทุกครั้งที่อัปเดต
+const APP_VERSION = '3.0.1'; // เพิ่มเลขนี้ทุกครั้งที่อัปเดต
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = {
@@ -1308,7 +1354,7 @@ function render() {
   const n = openReqs().length, dot = k => n && (k === 'menu' || k === 'requests') ? '<em class="dot">' + n + '</em>' : '';
   $('#nav').innerHTML = '<div class="brand">' + $('header .logo').innerHTML + '</div>' +
     NAV.map(x => '<button' + (NAV_PERM[x[0]] ? ' data-p="' + NAV_PERM[x[0]] + '"' : '') + ' class="' + x[3] + (tab === x[0] || tab === 'labels' && x[0] === 'items' ? ' on' : '') + '" onclick="go(\'' + x[0] + '\')"><span>' + x[1] + '</span>' + (ICONS[x[0]] || ICONS.home) + x[2] + dot(x[0]) + '</button>').join('') +
-    '<button class="adm' + (tab === 'users' ? ' on' : '') + '" data-p="admin" onclick="go(\'users\')">' + ico('M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 14 0v1M17 4a4 4 0 0 1 0 7M19 14a5 5 0 0 1 3 5v2') + 'ผู้ใช้และสิทธิ์</button><button class="adm" data-p="me" onclick="myAccount()">' + ico('M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21v-1a8 8 0 0 1 16 0v1') + 'บัญชีของฉัน</button><button class="adm" onclick="openOrg()">' + ICONS.org + 'ไปหน้าเว็บงานอำนวยการ</button><button class="adm" data-p="admin" onclick="adminLogin()">' + ICONS.gear + 'ตั้งค่าระบบ</button><button class="adm out-btn" onclick="logout()">' + ICONS.exit + 'ออกจากระบบ</button><small class="ver">v' + APP_VERSION + '</small>';
+    '<button class="adm' + (tab === 'users' ? ' on' : '') + '" data-p="admin" onclick="go(\'users\')">' + ico('M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 14 0v1M17 4a4 4 0 0 1 0 7M19 14a5 5 0 0 1 3 5v2') + 'ผู้ใช้และสิทธิ์</button><button class="adm" data-p="me" onclick="myAccount()">' + ico('M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21v-1a8 8 0 0 1 16 0v1') + 'บัญชีของฉัน</button><button class="adm" onclick="openOrg()">' + ICONS.org + 'เว็บอำนวยการ</button><button class="adm" data-p="admin" onclick="adminLogin()">' + ICONS.gear + 'ตั้งค่าระบบ</button><button class="adm out-btn" onclick="logout()">' + ICONS.exit + 'ออกจากระบบ</button><small class="ver">v' + APP_VERSION + '</small>';
   ({home, items: itemsView, cart: cartView, count: countView, labels: labelsView, report: reportView, do: doView, tools: toolsView, menu: menuView, requests: requestsView, loan: loanView, ask: askView, users: usersView})[tab]();
   drawHits();
 }
@@ -1648,18 +1694,19 @@ function renderPublic() {
   const cats = [...new Set(PUB.items.map(i => i.cat).filter(Boolean))];
   if (!cats.includes(pubCat)) pubCat = '';
   const catBtn = (c, label, n) => '<button data-cat="' + esc(c) + '" class="' + (pubCat === c ? 'on' : '') + '">' + esc(label) + ' <small>' + n + '</small></button>';
-  $('#view').innerHTML = '<div class="pubbar"><button class="pri" id="pask">📝 ใบคำขอ (' + ask.lines.length + ')</button><button id="pscan" aria-label="แจ้งคืนเครื่องมือ">📥 แจ้งคืน</button><button id="plog">🔐 เจ้าหน้าที่</button></div>' +
-    '<div class="seg">' + tabs.map(t => '<button data-t="' + t[0] + '" class="' + (pubTab === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</div>' +
-    (pubTab === 'reqs' ? '' : '<input id="pq" type="search" placeholder="🔍 ค้นหา" value="' + esc(pubQuery) + '">') +
+  $('#view').innerHTML = '<div class="pubtop"><div class="pubbar"><button class="pri" id="pask">📝 ใบคำขอ (' + ask.lines.length + ')</button><button id="pscan" aria-label="แจ้งคืนเครื่องมือ">📥 แจ้งคืน</button><button id="plog">🔐 เจ้าหน้าที่</button></div>' +
+    '<div class="seg">' + tabs.map(t => '<button data-t="' + t[0] + '" class="' + (pubTab === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</div></div>' +
+    (pubTab === 'reqs' ? '' : '<input id="pq" type="search" placeholder="🔍 ค้นหา · กด ＋ เพื่อ' + (pubTab === 'tool' ? 'ขอยืม' : 'ขอเบิก') + '" value="' + esc(pubQuery) + '">') +
     (pubTab === 'mat' && cats.length ? '<div class="chips pubcats" id="pcats">' + catBtn('', 'ทั้งหมด', PUB.items.length) + cats.map(c => catBtn(c, (EMOJI[c] || '📦') + ' ' + c, PUB.items.filter(i => i.cat === c).length)).join('') + '</div>' : '') +
     '<div class="gallery ' + pubTab + '" id="plist"></div>';
+  const plusBtn = (k, v, label) => '<button class="plus" data-' + k + '="' + esc(v) + '" aria-label="' + label + ' ' + esc(v) + '" title="' + label + '">＋</button>';
   const draw = () => {
     const q = pubQuery.trim().toLowerCase(), box = $('#plist');
     if (pubTab === 'mat') box.innerHTML = PUB.items.filter(i => (!pubCat || i.cat === pubCat) && (i.name + ' ' + i.cat + ' ' + i.code).toLowerCase().includes(q)).map(i => { const out = tracked(i) && i.stock <= 0;
-      return '<div class="g">' + pic(i, 'fill') + '<div class="name">' + esc(i.name) + '</div><div class="sub">' + esc(i.cat) + '</div>' + (out ? badge('หมด', 'none') : badge(tracked(i) ? 'คงเหลือ ' + i.stock + ' ' + i.unit : 'มีให้เบิก · ' + i.unit, 'ok')) + '<button data-m="' + esc(i.name) + '">' + (out ? '＋ ขอจัดซื้อ' : '＋ ขอเบิก') + '</button></div>'; }).join('') || '<p class="sub">ไม่พบวัสดุ</p>';
+      return '<div class="g">' + pic(i, 'fill') + '<div class="name">' + esc(i.name) + '</div><div class="sub">' + esc(i.cat) + '</div><div class="foot">' + (out ? badge('หมด', 'none') : badge(tracked(i) ? 'เหลือ ' + i.stock + ' ' + i.unit : 'มีให้เบิก · ' + i.unit, 'ok')) + plusBtn('m', i.name, out ? 'ขอซื้อ' : 'ขอเบิก') + '</div></div>'; }).join('') || '<p class="sub">ไม่พบวัสดุ</p>';
     else if (pubTab === 'tool') box.innerHTML = PUB.tools.filter(t => (t.name + ' ' + t.cat + ' ' + t.code).toLowerCase().includes(q)).map(t =>
-      '<div class="g">' + toolPic(t, 'fill') + '<div class="name">' + esc(t.name) + '</div><div class="sub">' + esc(t.code) + '</div>' + stBadge(t.status) + (t.holder ? '<div class="who">อยู่กับ ' + esc(t.holder) + '<br>งาน ' + esc(t.job) + '<br>กำหนดคืน ' + shortDate(t.due) + '</div>' : '') +
-      (t.status === 'ว่าง' ? '<button data-c="' + esc(t.code) + '">＋ ขอยืม</button>' : t.status === 'ถูกยืม' ? '<button data-r="' + esc(t.code) + '">แจ้งคืน</button>' : '') + '</div>').join('') || '<p class="sub">ยังไม่มีข้อมูลเครื่องมือ</p>';
+      '<div class="g">' + toolPic(t, 'fill') + '<div class="name">' + esc(t.name) + '</div><div class="sub">' + esc(t.code) + '</div>' + (t.holder ? '<div class="who">อยู่กับ ' + esc(t.holder) + '<br>งาน ' + esc(t.job) + '<br>กำหนดคืน ' + shortDate(t.due) + '</div>' : '') +
+      '<div class="foot">' + stBadge(t.status) + (t.status === 'ว่าง' ? plusBtn('c', t.code, 'ขอยืม') : t.status === 'ถูกยืม' ? '<button data-r="' + esc(t.code) + '">แจ้งคืน</button>' : '') + '</div></div>').join('') || '<p class="sub">ยังไม่มีข้อมูลเครื่องมือ</p>';
     else box.innerHTML = PUB.requests.map(r => '<div class="card"><div class="row"><b class="grow">' + esc(r.no) + '</b><span class="sub">' + shortDate(r.date) + '</span></div><div>' + esc(r.who) + ' · ' + esc(r.job) + '</div><div class="sub">' + r.lines.map(lineText).join(', ') + '</div>' + reqSt(r) + '</div>').join('') || '<p class="sub">ยังไม่มีคำขอ</p>';
   };
   $('#pask').onclick = () => { tab = 'ask'; render(); };
