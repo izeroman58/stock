@@ -157,6 +157,8 @@ body.pub nav,body.pub header button,body.pub header .acts{display:none!important
 }
 
 .labgrid{margin-top:10px}
+#cbar:not(:empty){position:sticky;top:6px;z-index:4;display:flex;align-items:center;gap:8px;background:var(--lemon);color:var(--lemon-ink);border-radius:14px;padding:6px 6px 6px 14px;margin-top:10px;box-shadow:0 4px 14px #0001}#cbar span{flex:1}
+.df button{min-height:30px;padding:2px 10px;font-size:13px;margin-left:4px}
 .cartgrid{margin-top:10px}.cartgrid>section{min-width:0}
 .pickrow{display:flex;width:100%;align-items:center;gap:10px;text-align:left;margin-top:6px;font-weight:400;background:#fff;border:1.5px solid var(--line);padding:6px 12px}
 .pickrow .grow{flex:1;min-width:0}
@@ -233,7 +235,7 @@ nav .brand,nav .ico,.d-only{display:none}
 <script defer src="https://cdn.jsdelivr.net/npm/jsbarcode@3.12.3/dist/JsBarcode.all.min.js"></script>
 <script src="config.js"></script>
 <script>
-const APP_VERSION = '2.7.1'; // เพิ่มเลขนี้ทุกครั้งที่อัปเดต
+const APP_VERSION = '2.8.0'; // เพิ่มเลขนี้ทุกครั้งที่อัปเดต
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = {
@@ -271,7 +273,7 @@ function sleep(ms) { return new Promise(ok => setTimeout(ok, ms)); }
 
 const READS = ['load', 'images', 'public', 'sig'];
 let busyN = 0, writing = 0, writeSeq = 0, loaded = false, rawDb = '', rawPub = '';
-let oldImgs = false, lastPull = 0, lastOk = 0, fails = 0;
+let lastErr = '', oldImgs = false, lastPull = 0, lastOk = 0, fails = 0;
 async function send(action, data) {
   if (inApps) return new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no).api(pin, action, data));
   const c = new AbortController(), t = setTimeout(() => c.abort(), action === 'bill' ? 150000 : READS.includes(action) ? 30000 : 60000);
@@ -322,6 +324,7 @@ async function call(action, data, quiet) {
     applyPhotos();
     return action === 'load' ? 'same' : true;
   } catch (e) {
+    lastErr = e.message || 'เชื่อมต่อไม่สำเร็จ';
     const badPin = /PIN|หมดเวลาการเข้าใช้งาน/.test(e.message) && !pubMode;
     if (!quiet || badPin) toast('⚠️ ' + (e.message || 'เชื่อมต่อไม่สำเร็จ'));
     if (badPin) { loaded = false; login(); }
@@ -679,10 +682,9 @@ function drawHits() {
     const i = item(x.dataset.h);
     if (tab === 'cart' && cart.type === 'out' && tracked(i) && i.stock <= 0) return toast(i.name + ' หมดสต๊อก');
     if (tab === 'cart') { const l = cart.lines.find(y => y.name === i.name); if (l) l.qty = x.value; else if (x.value) cart.lines.push({name: i.name, qty: x.value, price: ''}); }
-    else if (x.value === '') delete counts.lines[i.name]; else { addCount(i); counts.lines[i.name].counted = x.value; }
-    if (tab === 'count') keepCounts();
+    else typeCount(i, x.value);
   });
-  box.querySelectorAll('[data-h]').forEach(x => x.onchange = () => ({cart: cartView, count: countView})[tab]());
+  box.querySelectorAll('[data-h]').forEach(x => x.onchange = () => { ({cart: cartView, count: countView})[tab](); if (tab === 'count' && autoCount() && (counts.lines[x.dataset.h] || {state: 'ok'}).state !== 'ok') saveCounts([x.dataset.h]); });
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) closeScan(); });
 function byCode(code) { return DB.items.find(i => i.code.toLowerCase() === code.toLowerCase()); }
@@ -778,42 +780,130 @@ function cartView() {
 const keepCounts = () => store.set('counts', counts);
 function addCount(i, plus) {
   const l = counts.lines[i.name] || (counts.lines[i.name] = {system: i.stock, counted: ''});
-  if (plus) l.counted = Number(l.counted || 0) + 1;
+  if (plus) { l.counted = Number(l.counted || 0) + 1; l.state = ''; }
   keepCounts();
 }
+/** พิมพ์ยอดใหม่ในช่อง: ยังไม่ส่งจนกว่าจะกด Enter หรือออกจากช่อง */
+function typeCount(i, v) {
+  if (v === '') { delete counts.lines[i.name]; return keepCounts(); }
+  addCount(i);
+  const l = counts.lines[i.name];
+  l.counted = v; l.state = l.done !== undefined && Number(v) === l.done ? 'ok' : '';
+  keepCounts();
+}
+const autoCount = () => store.get('autocount', true);
+const unsaved = () => Object.keys(counts.lines).filter(n => { const l = counts.lines[n]; return l.counted !== '' && l.state !== 'ok' && l.state !== 'busy' && item(n) && tracked(item(n)); });
+/** บันทึกอัตโนมัติ: ส่งทีละชุด เทียบกับยอดล่าสุดในระบบเสมอ */
+const countQ = new Map(); // รอส่ง: ชื่อ -> ยอดที่ยืนยันแล้ว (ไม่ใช่ตัวเลขที่ยังพิมพ์ค้าง)
+let countWait = new Set(), countBusy = false;
+async function saveCounts(names) {
+  names = names.filter(n => counts.lines[n] && counts.lines[n].counted !== '');
+  if (!names.length) return;
+  if (names.some(n => !(Number(counts.lines[n].counted) >= 0))) return toast('จำนวนที่นับไม่ถูกต้อง');
+  if (!String(counts.who || '').trim()) {
+    names.forEach(n => countWait.add(n)); paintCounts(names);
+    toast('ใส่ชื่อผู้นับก่อน แล้วระบบจะบันทึกให้'); if ($('#who')) $('#who').focus();
+    return;
+  }
+  names.forEach(n => { countQ.set(n, Number(counts.lines[n].counted)); counts.lines[n].state = 'busy'; });
+  keepCounts(); paintCounts(names);
+  if (countBusy) return;
+  countBusy = true;
+  while (countQ.size) {
+    const want = new Map(countQ), batch = [...want.keys()]; countQ.clear();
+    let sent = [], ok = !fails && Date.now() - lastPull < 15000 || await start(true); // มีคนเบิกระหว่างนี้ ผลต่างจะไม่ผิด
+    if (ok) {
+      sent = batch.filter(item).map(n => ({name: n, counted: want.get(n), system: item(n).stock}));
+      ok = !sent.length || await call('count', {lines: sent, adjust: true, who: counts.who, date: today(), reqId: uid()}, true);
+    }
+    if (!ok) { fails = Math.max(1, fails); toast('⚠️ ยังไม่บันทึก: ' + lastErr); }
+    batch.forEach(n => {
+      const l = counts.lines[n], x = sent.find(y => y.name === n); if (!l) return;
+      if (ok && x) { l.done = x.counted; l.prev = x.system; l.day = today(); }
+      if (!countQ.has(n)) l.state = !ok ? 'err' : x && Number(l.counted) === x.counted ? 'ok' : '';
+    });
+    keepCounts(); paintCounts(batch);
+  }
+  countBusy = false;
+}
+function countBadge(i) {
+  const l = counts.lines[i.name]; if (!l || l.counted === '') return '';
+  if (!autoCount()) { const d = Math.round((l.counted - l.system) * 1000) / 1000; return '<span class="badge ' + (d ? 'none">ต่าง ' + (d > 0 ? '+' : '') + d : 'ok">ตรง ✓') + '</span>'; }
+  if (l.state === 'busy') return '<span class="badge busy">⏳ กำลังบันทึก</span>';
+  if (l.state === 'err') return '<span class="badge none">ยังไม่บันทึก</span><button data-retry="1">ลองใหม่</button>';
+  if (l.state !== 'ok') return '<span class="badge low">ยังไม่บันทึก</span>';
+  return '<span class="badge ok">✓ บันทึกแล้ว' + (l.prev !== l.done ? ' (เดิม ' + l.prev + ')' : '') + '</span>' + (l.prev !== l.done ? '<button data-undo="1">↩ คืนยอดเดิม</button>' : '');
+}
+const countSys = i => (autoCount() || !counts.lines[i.name] ? i.stock : counts.lines[i.name].system) + ' ' + esc(i.unit);
+function paintCounts(names) { // อัปเดตเฉพาะการ์ดที่เปลี่ยน ไม่รบกวนช่องที่กำลังพิมพ์
+  if (tab !== 'count' || pubMode || !$('#cbar')) return;
+  document.querySelectorAll('#list [data-n]').forEach(c => {
+    if (!names.includes(c.dataset.n)) return;
+    const i = item(c.dataset.n), l = counts.lines[i.name], x = c.querySelector('input');
+    c.querySelector('.sys').innerHTML = countSys(i); c.querySelector('.df').innerHTML = countBadge(i);
+    if (x !== document.activeElement) x.value = l ? l.counted : '';
+  });
+  $('#done').textContent = Object.values(counts.lines).filter(l => l.counted !== '').length;
+  const n = autoCount() ? unsaved().length : 0, bar = $('#cbar');
+  bar.innerHTML = n ? '<span>ยังไม่บันทึก ' + n + ' รายการ</span><button class="pri">💾 บันทึกทั้งหมด</button>' : '';
+  if (n) bar.querySelector('button').onclick = () => { const list = unsaved(); if (confirm('บันทึกและปรับยอด ' + list.length + ' รายการ?')) saveCounts(list); };
+}
 function countView() {
+  const auto = autoCount();
+  if (counts.who === undefined) counts.who = myName();
+  Object.entries(counts.lines).forEach(([n, l]) => {
+    if (l.state === 'busy' && !countBusy) l.state = ''; // ปิดเว็บระหว่างบันทึก
+    if (l.state === 'ok' && l.day !== today()) delete counts.lines[n];
+  });
   const done = Object.values(counts.lines).filter(l => l.counted !== '').length;
   $('#view').innerHTML = '<div class="card"><h2 style="margin-top:0">📋 นับแล้ว <span id="done">' + done + '</span> / ' + DB.items.filter(tracked).length + ' รายการ</h2>' +
+    '<label>ผู้นับ</label><input id="who" list="staff" value="' + esc(counts.who || '') + '">' + staffList() +
+    '<label class="check"><input type="checkbox" id="p2"' + (auto ? ' checked' : '') + '><span>บันทึกและปรับยอดอัตโนมัติ เมื่อกด Enter หรือออกจากช่อง</span></label>' +
     '<button class="pri" style="width:100%" id="cs">' + SCAN_ICON + (NOCAM ? ' ค้นหาบาร์โค้ดเพื่อนับ' : ' สแกนเพื่อนับ') + '</button><label class="check"><input type="checkbox" id="p1"' + (store.get('plus1', true) ? ' checked' : '') + '>สแกน 1 ครั้ง นับ +1 (ไม่ติ๊ก = กรอกจำนวนเอง)</label>' +
-    '<input id="q" type="search" placeholder="🔍 ค้นหาวัสดุ" value="' + esc(query) + '"></div><div class="grid" id="list" style="margin-top:10px"></div>' +
-    '<div class="card" style="margin-top:12px"><label>ผู้นับ</label><input id="who" list="staff" value="' + esc(counts.who || '') + '">' + staffList() +
-    '<label class="check"><input type="checkbox" id="adj">ปรับยอดในระบบให้ตรงกับที่นับ</label><div class="row wrap"><button class="pri grow" id="send">✅ ยืนยันผลการนับ</button><button id="prt">🖨️ ใบตรวจนับ</button><button id="clr">ล้าง</button></div></div>';
-  const diffBadge = l => { if (!l || l.counted === '') return ''; const d = Math.round((l.counted - l.system) * 1000) / 1000; return '<span class="badge ' + (d ? 'none">ต่าง ' + (d > 0 ? '+' : '') + d : 'ok">ตรง ✓') + '</span>'; };
+    '<input id="q" type="search" placeholder="🔍 ค้นหาวัสดุ" value="' + esc(query) + '"></div><div id="cbar"></div><div class="grid" id="list" style="margin-top:10px"></div>' +
+    '<div class="card" style="margin-top:12px">' + (auto ? '' : '<label class="check"><input type="checkbox" id="adj">ปรับยอดในระบบให้ตรงกับที่นับ</label>') + '<div class="row wrap">' + (auto ? '' : '<button class="pri grow" id="send">✅ ยืนยันผลการนับ</button>') + '<button id="prt">🖨️ ใบตรวจนับ</button><button id="clr">' + (auto ? 'เริ่มรอบนับใหม่' : 'ล้าง') + '</button></div></div>';
   const draw = () => {
     const list = DB.items.filter(i => tracked(i) && matches(i, query)).sort((a, b) => (b.name in counts.lines) - (a.name in counts.lines));
     $('#list').innerHTML = list.map(i => { const l = counts.lines[i.name];
-      return '<div class="card" data-n="' + esc(i.name) + '"><div class="row">' + pic(i, 'sm') + '<span class="name grow">' + esc(i.name) + '</span></div><div class="row"><span class="grow sub">ในระบบ ' + (l ? l.system : i.stock) + ' ' + esc(i.unit) + ' <span class="df">' + diffBadge(l) + '</span></span><input style="width:100px" type="number" min="0" step="any" inputmode="decimal" placeholder="นับได้" value="' + (l ? l.counted : '') + '"></div></div>'; }).join('');
+      return '<div class="card" data-n="' + esc(i.name) + '"><div class="row">' + pic(i, 'sm') + '<span class="name grow">' + esc(i.name) + '</span></div><div class="row"><span class="grow sub">ในระบบ <span class="sys">' + countSys(i) + '</span> <span class="df">' + countBadge(i) + '</span></span><input style="width:100px" type="number" min="0" step="any" inputmode="decimal" enterkeyhint="next" placeholder="นับได้" aria-label="นับได้ ' + esc(i.name) + '" value="' + (l ? l.counted : '') + '"></div></div>'; }).join('');
+    paintCounts([]);
   };
-  $('#list').oninput = e => {
-    const c = e.target.closest('[data-n]'), i = item(c.dataset.n);
-    if (e.target.value === '') delete counts.lines[i.name]; else { addCount(i); counts.lines[i.name].counted = e.target.value; }
-    keepCounts(); c.querySelector('.df').innerHTML = diffBadge(counts.lines[i.name]);
-    $('#done').textContent = Object.values(counts.lines).filter(l => l.counted !== '').length;
+  let edited = false;
+  $('#list').oninput = e => { const n = e.target.closest('[data-n]').dataset.n; edited = true; typeCount(item(n), e.target.value); paintCounts([n]); };
+  $('#list').addEventListener('focusout', e => {
+    if (!edited || !e.target.matches('input')) return;
+    edited = false;
+    const n = e.target.closest('[data-n]').dataset.n, l = counts.lines[n];
+    if (autoCount() && l && l.state !== 'ok') saveCounts([n]);
+  });
+  $('#list').addEventListener('focusin', e => { if (e.target.matches('input')) e.target.select(); }); // พิมพ์ทับยอดเดิมได้เลย
+  $('#list').onkeydown = e => {
+    if (e.key !== 'Enter' || !e.target.matches('input')) return;
+    const all = [...$('#list').querySelectorAll('input')], next = all[all.indexOf(e.target) + 1];
+    next ? next.focus() : e.target.blur();
   };
+  $('#list').onclick = e => {
+    const b = e.target.closest('.df button'); if (!b) return;
+    const n = b.closest('[data-n]').dataset.n;
+    if (b.dataset.undo) { counts.lines[n].counted = counts.lines[n].prev; counts.lines[n].state = ''; }
+    saveCounts([n]);
+  };
+  $('#p2').onchange = e => { store.set('autocount', e.target.checked); render(); };
   $('#q').oninput = e => { query = e.target.value; draw(); };
   $('#cs').onclick = toggleScan;
   $('#p1').onchange = e => store.set('plus1', e.target.checked);
   $('#who').oninput = e => { counts.who = e.target.value; keepCounts(); };
+  $('#who').onchange = () => { if (counts.who.trim() && countWait.size) { const list = [...countWait]; countWait = new Set(); saveCounts(list); } };
   $('#prt').onclick = () => { rep.kind = 'count'; go('report'); };
-  $('#clr').onclick = () => { if (confirm('ล้างผลการนับทั้งหมด?')) { counts = {lines: {}, reqId: uid()}; keepCounts(); render(); } };
-  $('#send').onclick = async () => {
-    const lines = Object.entries(counts.lines).filter(([n, l]) => l.counted !== '' && item(n) && tracked(item(n))).map(([name, l]) => ({name, counted: l.counted, system: l.system}));
+  $('#clr').onclick = () => { if (confirm(auto ? 'เริ่มรอบนับใหม่? ยอดที่บันทึกแล้วไม่หาย' + (unsaved().length ? ' แต่ ' + unsaved().length + ' รายการที่ยังไม่บันทึกจะถูกล้าง' : '') : 'ล้างผลการนับทั้งหมด?')) { counts = {lines: {}, who: counts.who, reqId: uid()}; keepCounts(); render(); } };
+  if (!auto) $('#send').onclick = async () => {
+    const lines = Object.entries(counts.lines).filter(([n, l]) => l.counted !== '' && l.state !== 'ok' && item(n) && tracked(item(n))).map(([name, l]) => ({name, counted: l.counted, system: l.system}));
     const adjust = $('#adj').checked;
     if (!lines.length) return toast('ยังไม่ได้นับรายการใด');
     if (!confirm('ยืนยันผลการนับ ' + lines.length + ' รายการ' + (adjust ? ' และปรับยอดในระบบ' : ''))) return;
     if (await call('count', {lines, adjust, who: counts.who, date: today(), reqId: counts.reqId})) {
       rep.lastCount = {lines: counts.lines, who: counts.who};
-      counts = {lines: {}, reqId: uid()}; keepCounts();
+      counts = {lines: {}, who: counts.who, reqId: uid()}; keepCounts();
       toast('บันทึกผลการนับแล้ว 🎉'); rep.kind = 'count'; go('report');
     }
   };
