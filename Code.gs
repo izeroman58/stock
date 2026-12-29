@@ -155,6 +155,7 @@ function api(pin, action, data) {
       doc = key ? cache.get(key) : null;
       if (!doc) { // กันกดบันทึกซ้ำ
         try {
+          if (['tx', 'count', 'fulfill', 'saveItem'].indexOf(action) >= 0) heal_();
           doc = fn(data, who) || '1';
           SpreadsheetApp.flush();
           if (key) cache.put(key, doc, 21600);
@@ -663,8 +664,7 @@ function saveItem_(d, who) {
   if (!orig && !back) {
     ensureRows_(sh, row);
     sh.getRange(row, 2).setValue(name);
-    sh.getRange(row, 4).setFormula("=SUMIF('" + SH.rcv + "'!B:B,B" + row + ",'" + SH.rcv + "'!C:C)-SUMIF('" +
-      SH.iss + "'!B:B,B" + row + ",'" + SH.iss + "'!C:C)");
+    sh.getRange(row, 4).setFormula(stockFormula_(row));
   }
   if (rename) rename_(sh, row, orig, name);
   sh.getRange(row, 3).setValue(safe_(d.unit));
@@ -682,6 +682,35 @@ function saveItem_(d, who) {
   }
   const system = back ? items_().find(i => i.name === names[row - 1]).stock : signed_(d.system);
   if (want !== system) count_({ who: by, date: today_(), adjust: true, reqId: d.reqId, lines: [{ name: back ? names[row - 1] : now, counted: want, system: system }] });
+}
+
+function stockFormula_(row) {
+  return "=SUMIF('" + SH.rcv + "'!B:B,B" + row + ",'" + SH.rcv + "'!C:C)-SUMIF('" + SH.iss + "'!B:B,B" + row + ",'" + SH.iss + "'!C:C)";
+}
+/**
+ * มีคนพิมพ์ตัวเลขทับสูตรคงเหลือในชีต ยอดจะไม่ขยับตามรายการรับ-เบิกอีก
+ * คืนสูตรให้ แล้วบันทึกปรับยอดให้เท่ากับตัวเลขที่พิมพ์ไว้
+ */
+function heal_() {
+  const sh = sheet_(SH.items), last = lastRow_(sh);
+  if (last < 2) return;
+  const v = sh.getRange(1, 1, last, Math.min(COL_STATE, sh.getMaxColumns())).getValues(), f = sh.getRange(1, 4, last, 1).getFormulas();
+  const bad = [];
+  for (let k = 1; k < last; k++) if (String(v[k][1]).trim() && !f[k][0] && !gone_(v[k])) bad.push({ row: k + 1, name: String(v[k][1]), typed: v[k][3] });
+  if (!bad.length) return;
+  bad.forEach(b => sh.getRange(b.row, 4).setFormula(stockFormula_(b.row)));
+  SpreadsheetApp.flush();
+  const up = [], down = [], moves = moves_();
+  bad.forEach(b => {
+    if (typeof b.typed !== 'number') return; // เว้นว่างหรือเป็นข้อความ ใช้ยอดจากสูตร
+    const diff = Math.round((b.typed - (Number(sh.getRange(b.row, 4).getValue()) || 0)) * 1000) / 1000;
+    if (diff > 0) up.push({ name: b.name, qty: diff, price: 0 });
+    if (diff < 0) down.push({ name: b.name, qty: -diff, price: lastPrice_(moves, b.name) });
+  });
+  const m = { date: today_(), party: 'ระบบ', doc: 'แก้ในชีต', note: ADJUST };
+  if (up.length) writeReceive_(up, m);
+  if (down.length) writeIssue_(down, m);
+  SpreadsheetApp.flush();
 }
 
 /** เปลี่ยนชื่อวัสดุ พร้อมประวัติรับ เบิก นับ รูป และคำขอที่อ้างถึง */
