@@ -21,7 +21,11 @@ const SH = {
 };
 const COL_BARCODE = 11; // คอลัมน์ K ของชีต "ชื่อสินค้า"
 const COL_TRACK = 12; // คอลัมน์ L: นับสต๊อก ใช่/ไม่
+const COL_PRICE = 13; // คอลัมน์ M: ราคาต่อหน่วยที่ตั้งเอง ว่าง = ใช้ราคารับเข้าล่าสุด
+const COL_STATE = 14; // คอลัมน์ N: "ลบ" = ซ่อนจากระบบ ประวัติยังอยู่ ลบคำนี้ออกเพื่อกู้คืน
+const DELETED = 'ลบ';
 const ADJUST = 'ปรับยอดจากการนับ';
+const OPENING = 'ยอดเริ่มต้น';
 
 function setup() {
   const ss = SpreadsheetApp.getActive();
@@ -140,7 +144,7 @@ function api(pin, action, data) {
       try { return { ok: true, data: who.role === 'admin' ? hubAdmin_(data) : admin_(data) }; }
       finally { bump_(); l.releaseLock(); }
     }
-    const fn = { tx: tx_, count: count_, saveItem: saveItem_, setCat: setCat_,
+    const fn = { tx: tx_, count: count_, saveItem: saveItem_, setCat: setCat_, delItem: delItem_, delTool: delTool_, quick: quick_,
       toolSave: toolSave_, loan: loan_, giveback: giveback_, fulfill: fulfill_, reqState: reqState_ }[action];
     if (!fn) throw new Error('ไม่รู้จักคำสั่ง');
     const lock = lock_();
@@ -231,7 +235,7 @@ function sync_(kind, build, d) {
  * ====================================================================== */
 const PERMS = ['issue', 'receive', 'count', 'items', 'buy']; // จัดของ-เบิก-ยืมคืน / รับเข้า / นับ-ปรับยอด / แก้ข้อมูลวัสดุและเครื่องมือ / จัดซื้อ
 const ROLES = { stock: 'เจ้าหน้าที่สต๊อก', buyer: 'เจ้าหน้าที่จัดซื้อ', admin: 'ผู้ดูแลระบบ' };
-const ROLE_PERMS = { stock: ['issue', 'receive', 'count', 'items'], buyer: ['receive', 'buy'], admin: PERMS };
+const ROLE_PERMS = { stock: ['issue', 'receive', 'count', 'items'], buyer: ['receive', 'items', 'buy'], admin: PERMS };
 const BUY_START = 'รอหัวหน้าแผนก';
 const USER_COLS = ['อีเมล', 'ชื่อ', 'บทบาท', 'สิทธิ์', 'สถานะ', 'รหัสผ่าน (เข้ารหัส)', 'รุ่นบัญชี (ระบบจัดการ)', 'รหัสชั่วคราว', 'เข้าใช้ล่าสุด'];
 const SESSION_DAYS = 30;
@@ -375,6 +379,7 @@ function allow_(who, action, d) {
   if (action === 'admin') { if (who.role === 'admin' || who.pin) return; throw new Error('เฉพาะผู้ดูแลระบบ'); }
   const need = {
     tx: d.type === 'in' ? ['receive'] : ['issue'], bill: ['receive'], count: ['count'], setCat: ['items'], photo: ['items'], toolSave: ['items'],
+    delItem: ['items'], delTool: ['items'], quick: ['items'],
     saveItem: d.orig ? ['items'] : ['items', 'receive'], loan: ['issue'], giveback: ['issue'], fulfill: ['issue'],
     reqState: d.cancel ? ['issue'] : ['buy', 'issue'] }[action];
   if (!need) throw new Error('ไม่รู้จักคำสั่ง');
@@ -457,14 +462,16 @@ function iso_(d) {
   return ISO_[k] = (y > 2400 ? y - 543 : y) + s.slice(4);
 }
 
+const optNum_ = v => v === '' || v == null || isNaN(Number(v)) ? null : Number(v);
+const gone_ = r => String(r[COL_STATE - 1] || '').trim() === DELETED;
 function items_() {
-  return rows_(SH.items, COL_TRACK)
-    .filter(r => String(r[1]).trim())
+  return rows_(SH.items, COL_STATE)
+    .filter(r => String(r[1]).trim() && !gone_(r))
     .map(r => ({
       name: String(r[1]), unit: String(r[2] || ''), stock: Number(r[3]) || 0,
       img: /^https:\/\//.test(r[5]) ? String(r[5]) : '', cat: String(r[6] || ''),
       max: r[7] === '' ? null : Number(r[7]), min: r[8] === '' ? null : Number(r[8]),
-      code: String(r[10] || ''), track: String(r[11] || '').trim() !== 'ไม่'
+      code: String(r[10] || ''), track: String(r[11] || '').trim() !== 'ไม่', price: optNum_(r[COL_PRICE - 1])
     }));
 }
 
@@ -489,11 +496,13 @@ function load_() {
         .map(r => String(r[0]).trim()).filter(String)
     : [];
   const loans = loans_();
-  return { items: items_(), moves: moves_(), staff: staff, settings: settings_(), tools: tools_(loans), loans: loans, requests: requests_() };
+  return { api: 31, items: items_(), moves: moves_(), staff: staff, settings: settings_(), tools: tools_(loans), loans: loans, requests: requests_() };
 }
 
 /* ---------- เขียนข้อมูล ---------- */
 /** กันข้อความจากผู้ใช้กลายเป็นสูตรในชีต */
+/** ยอดในระบบอาจติดลบได้ถ้าเคยเบิกเกิน */
+function signed_(v) { const n = Number(v); if (v === '' || v == null || !isFinite(n)) throw new Error('ยอดในระบบไม่ถูกต้อง'); return n; }
 function safe_(s) {
   s = String(s == null ? '' : s).trim().slice(0, 200);
   return /^[=+\-@]/.test(s) ? "'" + s : s;
@@ -543,6 +552,21 @@ function lastPrice_(moves, name) {
   return 0;
 }
 
+/** ราคาต่อหน่วยปัจจุบัน: ที่ตั้งเอง หรือราคารับเข้าล่าสุด */
+function price_(db, name) {
+  const i = db.items.find(x => x.name === name);
+  return i && i.price !== null ? i.price : lastPrice_(db.moves, name);
+}
+/** เตรียมคอลัมน์ที่เพิ่มภายหลัง ไม่ต้องรัน setup ใหม่ */
+function col_(sh, col, title) {
+  if (sh.getMaxColumns() < col) sh.insertColumnsAfter(sh.getMaxColumns(), col - sh.getMaxColumns());
+  const h = sh.getRange(1, col), v = String(h.getValue() || '').trim();
+  if (v && v !== title) throw new Error('คอลัมน์ "' + v + '" ในชีต "' + sh.getName() + '" ใช้ตำแหน่งที่ระบบต้องใช้ กรุณาย้ายออกก่อน');
+  if (!v) h.setValue(title).setFontWeight('bold');
+  return col;
+}
+function setPrice_(sh, row, v) { sh.getRange(row, col_(sh, COL_PRICE, 'ราคาต่อหน่วย')).setValue(v === '' || v == null ? '' : num_(v, 'ราคาต่อหน่วย')); }
+
 function tx_(d) {
   if (d.type !== 'in' && d.type !== 'out') throw new Error('ประเภทรายการไม่ถูกต้อง');
   if (!d.lines || !d.lines.length) throw new Error('ยังไม่มีรายการ');
@@ -558,10 +582,19 @@ function tx_(d) {
       if (track[l.name] && qty > stock[l.name]) throw new Error(l.name + ' คงเหลือ ' + stock[l.name] + ' ไม่พอเบิก');
       stock[l.name] -= qty;
     }
-    const price = d.type === 'in' ? num_(l.price || 0, 'ราคา') : lastPrice_(db.moves, l.name);
+    const price = d.type === 'in' ? num_(l.price || 0, 'ราคา') : price_(db, l.name);
     return { name: l.name, qty: qty, price: price };
   });
-  if (d.type === 'in') { writeReceive_(lines, d); return ''; }
+  if (d.type === 'in') {
+    writeReceive_(lines, d);
+    // วัสดุที่เคยตั้งราคาเอง ให้ใช้ราคาที่เพิ่งซื้อแทน
+    const own = lines.filter(l => l.price > 0 && db.items.some(i => i.name === l.name && i.price !== null));
+    if (own.length) {
+      const sh = sheet_(SH.items), names = sh.getRange(1, 2, lastRow_(sh), 1).getValues().map(r => String(r[0]));
+      own.forEach(l => setPrice_(sh, names.indexOf(l.name) + 1, l.price));
+    }
+    return '';
+  }
   const doc = docNo_('บ', d.date);
   writeIssue_(lines, Object.assign({}, d, { doc: doc }));
   return doc;
@@ -578,12 +611,12 @@ function count_(d) {
     const item = byName[l.name];
     if (!item) throw new Error('ไม่พบวัสดุ: ' + l.name);
     const counted = num_(l.counted, 'จำนวนที่นับ');
-    const system = num_(l.system, 'ยอดในระบบ');
+    const system = signed_(l.system);
     const diff = Math.round((counted - system) * 1000) / 1000;
     if (d.adjust && diff > 0) up.push({ name: l.name, qty: diff, price: 0 });
     if (d.adjust && diff < 0) {
       if (item.stock + diff < 0) throw new Error(l.name + ' มีการเบิกระหว่างนับ กรุณานับใหม่');
-      down.push({ name: l.name, qty: -diff, price: lastPrice_(db.moves, l.name) });
+      down.push({ name: l.name, qty: -diff, price: price_(db, l.name) });
     }
     log.push([safe_(d.reqId), new Date(), safe_(d.who), l.name, item.unit,
       system, counted, diff, d.adjust && diff !== 0 ? 'ใช่' : '']);
@@ -609,36 +642,99 @@ function fillBarcodes_(sh) {
   range.setValues(codes);
 }
 
-function saveItem_(d) {
-  const sh = sheet_(SH.items);
-  const name = String(d.name || '').trim();
-  if (!d.orig && (!name || /^[=+\-@]/.test(name))) throw new Error('กรุณาตั้งชื่อวัสดุให้ขึ้นต้นด้วยตัวอักษรหรือตัวเลข');
-  const items = items_();
+function saveItem_(d, who) {
+  const sh = sheet_(SH.items), orig = d.orig ? String(d.orig) : '';
+  const name = String(d.name || '').trim(), rename = orig && name && String(d.name) !== orig && name !== orig;
+  if ((!orig || rename) && (!name || /^[=+\-@<>]/.test(name))) throw new Error('กรุณาตั้งชื่อวัสดุให้ขึ้นต้นด้วยตัวอักษรหรือตัวเลข');
   if (d.track === true && (d.min === '' || d.min == null)) throw new Error('กรุณาระบุขั้นต่ำที่ควรมีในสต๊อก');
-  const code = String(d.code || '').trim();
-  const target = d.orig || name;
-  if (code && items.some(i => i.code === code && i.name !== target)) throw new Error('บาร์โค้ดนี้ใช้กับวัสดุอื่นแล้ว');
-  const last = lastRow_(sh);
-  const names = sh.getRange(1, 2, last, 1).getValues().map(r => String(r[0]));
-  let row;
-  if (d.orig) { // แก้ไข (ไม่เปลี่ยนชื่อ เพราะประวัติรับ-จ่ายอ้างอิงด้วยชื่อ)
-    row = names.indexOf(d.orig) + 1;
-    if (row < 2) throw new Error('ไม่พบวัสดุ');
-  } else {
-    if (items.some(i => i.name.trim().toLowerCase() === name.toLowerCase())) throw new Error('มีวัสดุชื่อนี้แล้ว');
-    row = last + 1;
+  const last = lastRow_(sh), all = sh.getRange(1, 1, last, Math.min(COL_STATE, sh.getMaxColumns())).getValues();
+  const names = all.map(r => String(r[1])), code = String(d.code || '').trim();
+  const twin = !orig || rename ? names.findIndex((n, k) => k > 0 && n !== orig && n.trim().toLowerCase() === name.toLowerCase()) : -1;
+  const back = !orig && twin > 0 && gone_(all[twin]); // เพิ่มชื่อเดิมที่เคยลบ = กู้คืน
+  if (twin > 0 && !back) throw new Error(gone_(all[twin]) ? 'ชื่อนี้เคยใช้กับวัสดุที่ลบไปแล้ว กรุณาใช้ชื่ออื่น' : 'มีวัสดุชื่อนี้แล้ว');
+  let row = orig ? names.indexOf(orig) + 1 : back ? twin + 1 : last + 1;
+  if (orig && (row < 2 || gone_(all[row - 1]))) throw new Error('ไม่พบวัสดุ');
+  if (code && all.some((r, k) => k > 0 && k !== row - 1 && String(r[COL_BARCODE - 1]) === code)) throw new Error('บาร์โค้ดนี้ใช้กับวัสดุอื่นแล้ว');
+  const has = v => v !== undefined && v !== null && v !== '';
+  const price = has(d.price) ? num_(d.price, 'ราคาต่อหน่วย') : null, want = has(d.stock) && d.track !== false ? num_(d.stock, 'จำนวนคงเหลือ') : null;
+  const max = has(d.max) ? num_(d.max, 'ยอดสูงสุด') : '', min = has(d.min) ? num_(d.min, 'ยอดต่ำสุด') : '';
+  if (d.price !== undefined) col_(sh, COL_PRICE, 'ราคาต่อหน่วย'); // ตรวจให้ครบก่อนเริ่มเขียน
+  if (back) sh.getRange(row, COL_STATE).setValue('');
+  if (!orig && !back) {
     ensureRows_(sh, row);
     sh.getRange(row, 2).setValue(name);
     sh.getRange(row, 4).setFormula("=SUMIF('" + SH.rcv + "'!B:B,B" + row + ",'" + SH.rcv + "'!C:C)-SUMIF('" +
       SH.iss + "'!B:B,B" + row + ",'" + SH.iss + "'!C:C)");
   }
+  if (rename) rename_(sh, row, orig, name);
   sh.getRange(row, 3).setValue(safe_(d.unit));
-  sh.getRange(row, 7, 1, 3).setValues([[safe_(d.cat),
-    d.max === '' || d.max == null ? '' : num_(d.max, 'ยอดสูงสุด'),
-    d.min === '' || d.min == null ? '' : num_(d.min, 'ยอดต่ำสุด')]]);
-  if (d.track !== undefined || !d.orig) sh.getRange(row, COL_TRACK).setValue(d.track === false ? 'ไม่' : 'ใช่');
+  sh.getRange(row, 7, 1, 3).setValues([[safe_(d.cat), max, min]]);
+  if (d.track !== undefined || !orig) sh.getRange(row, COL_TRACK).setValue(d.track === false ? 'ไม่' : 'ใช่');
+  if (d.price !== undefined) setPrice_(sh, row, price);
   sh.getRange(row, COL_BARCODE).setNumberFormat('@').setValue(safe_(code));
   fillBarcodes_(sh);
+  if (want === null) return;
+  SpreadsheetApp.flush();
+  const by = who && who.name || String(d.who || '').trim() || 'เจ้าหน้าที่', now = rename ? name : orig || name;
+  if (!orig && !back) {
+    if (want > 0) writeReceive_([{ name: now, qty: want, price: price || 0 }], { date: today_(), party: by, doc: OPENING, note: OPENING });
+    return;
+  }
+  const system = back ? items_().find(i => i.name === names[row - 1]).stock : signed_(d.system);
+  if (want !== system) count_({ who: by, date: today_(), adjust: true, reqId: d.reqId, lines: [{ name: back ? names[row - 1] : now, counted: want, system: system }] });
+}
+
+/** เปลี่ยนชื่อวัสดุ พร้อมประวัติรับ เบิก นับ รูป และคำขอที่อ้างถึง */
+function rename_(sh, row, from, to) {
+  sh.getRange(row, 2).setValue(to);
+  [[SH.rcv, 2], [SH.iss, 2], [SH.count, 4], [SH.pics, 1]].forEach(x => {
+    const t = SpreadsheetApp.getActive().getSheetByName(x[0]), n = t ? t.getLastRow() : 0;
+    if (n < 2) return;
+    const at = [];
+    t.getRange(2, x[1], n - 1, 1).getValues().forEach((r, k) => { if (String(r[0]) === from) at.push(String.fromCharCode(64 + x[1]) + (k + 2)); });
+    if (at.length) t.getRangeList(at).setValue(to);
+  });
+  table_(SH.reqs, 9).forEach((r, k) => {
+    let lines; try { lines = JSON.parse(r[8]); } catch (e) { return; }
+    const hit = lines.filter(l => l.k === 'm' && l.name === from);
+    if (!hit.length) return;
+    hit.forEach(l => l.name = to);
+    sheet_(SH.reqs).getRange(k + 2, 9).setValue(JSON.stringify(lines));
+  });
+  imgBump_();
+}
+
+/** ของที่ยังค้างจ่ายในคำขอ ลบไม่ได้ */
+function noOpenReq_(test) {
+  const q = requests_().find(x => x.status !== 'เสร็จสิ้น' && x.status !== 'ยกเลิก' && x.lines.some(l => test(l) && l.done < l.qty));
+  if (q) throw new Error('ยังมีคำขอ ' + q.no + ' รอของรายการนี้ ให้จ่ายหรือยกเลิกคำขอก่อน');
+}
+function delItem_(d) {
+  const sh = sheet_(SH.items), row = sh.getRange(1, 2, lastRow_(sh), 1).getValues().map(r => String(r[0])).indexOf(String(d.name || '')) + 1;
+  if (row < 2) throw new Error('ไม่พบวัสดุ');
+  noOpenReq_(l => l.k === 'm' && l.name === d.name);
+  sh.getRange(row, col_(sh, COL_STATE, 'สถานะรายการ')).setValue(DELETED);
+}
+function delTool_(d, who) {
+  const row = toolRow_(d.code), sh = sheet_(SH.tools), old = String(sh.getRange(row, 5).getValue() || 'ว่าง');
+  if (old === 'ถูกยืม' || old === 'รอตรวจรับ') throw new Error('เครื่องมือยังถูกยืมอยู่ ต้องรับคืนก่อน');
+  noOpenReq_(l => l.k === 't' && l.code === d.code);
+  sh.getRange(row, 5).setValue(DELETED);
+  append_(SH.loans, ['', d.code, String(sh.getRange(row, 2).getValue()), '', '', "'" + today_(), '', '', old + ' → ' + DELETED, 'สถานะ', safe_(who && who.name || d.staff), '']);
+}
+/** แก้ขั้นต่ำและราคาหลายรายการจากตาราง */
+function quick_(d) {
+  if (!d.lines || !d.lines.length) throw new Error('ยังไม่มีรายการ');
+  const sh = sheet_(SH.items), names = sh.getRange(1, 2, lastRow_(sh), 1).getValues().map(r => String(r[0]));
+  const todo = d.lines.map(l => {
+    const row = names.indexOf(String(l.name)) + 1;
+    if (row < 2) throw new Error('ไม่พบวัสดุ: ' + l.name);
+    return { row: row, l: l, min: l.min === undefined ? undefined : l.min === '' ? '' : num_(l.min, 'ขั้นต่ำ'), price: l.price === undefined ? undefined : l.price === '' ? '' : num_(l.price, 'ราคาต่อหน่วย') };
+  });
+  todo.forEach(x => {
+    if (x.min !== undefined) sh.getRange(x.row, 9).setValue(x.min);
+    if (x.price !== undefined) setPrice_(sh, x.row, x.price);
+  });
 }
 
 function setCat_(d) {
@@ -832,10 +928,10 @@ function loans_() {
 function tools_(loans) {
   const open = {};
   (loans || loans_()).forEach(l => { if (l.type === 'ยืม' && !l.back) open[l.code] = l; });
-  return table_(SH.tools, 6).filter(r => r[0]).map(r => {
+  return table_(SH.tools, 7).filter(r => r[0] && r[4] !== DELETED).map(r => {
     const code = String(r[0]), l = open[code];
     return { code: code, name: String(r[1]), cat: String(r[2]), start: day_(r[3]), status: String(r[4] || 'ว่าง'),
-      note: String(r[5]), holder: l ? l.who : '', job: l ? l.job : '', since: l ? l.date : '', due: l ? l.due : '' };
+      note: String(r[5]), price: optNum_(r[6]), holder: l ? l.who : '', job: l ? l.job : '', since: l ? l.date : '', due: l ? l.due : '' };
   });
 }
 
@@ -850,11 +946,14 @@ function toolSave_(d) {
   const name = need_(d.name, 'ชื่อเครื่องมือ'), cat = safe_(d.cat), note = safe_(d.note);
   const start = d.start ? date_(d.start, 'วันที่เริ่มใช้') : '';
   if (d.status && ['ว่าง', 'รอซ่อม', 'เลิกใช้'].indexOf(d.status) < 0) throw new Error('สถานะไม่ถูกต้อง');
+  const price = d.price === undefined || d.price === '' || d.price === null ? '' : num_(d.price, 'ราคา');
+  if (d.price !== undefined) col_(sheet_(SH.tools), 7, 'ราคา');
   if (d.code) {
     const row = toolRow_(d.code), sh = sheet_(SH.tools);
     const old = String(sh.getRange(row, 5).getValue() || 'ว่าง');
     sh.getRange(row, 2, 1, 3).setValues([[name, cat, start]]);
     sh.getRange(row, 6).setValue(note);
+    if (d.price !== undefined) sh.getRange(row, 7).setValue(price);
     if (d.status && d.status !== old) {
       if (old === 'ถูกยืม' || old === 'รอตรวจรับ') throw new Error('เครื่องมือยังถูกยืมอยู่ ต้องรับคืนก่อน');
       sh.getRange(row, 5).setValue(d.status);
@@ -865,7 +964,7 @@ function toolSave_(d) {
   const qty = Math.min(50, Math.max(1, Math.floor(Number(d.qty) || 1)));
   let max = 0;
   table_(SH.tools, 1).forEach(r => { const m = /^TL-(\d+)$/.exec(r[0]); if (m) max = Math.max(max, Number(m[1])); });
-  for (let i = 1; i <= qty; i++) append_(SH.tools, ['TL-' + ('000' + (max + i)).slice(-4), name, cat, start, d.status || 'ว่าง', note]);
+  for (let i = 1; i <= qty; i++) append_(SH.tools, ['TL-' + ('000' + (max + i)).slice(-4), name, cat, start, d.status || 'ว่าง', note, price]);
   return '';
 }
 
@@ -944,7 +1043,7 @@ function request_(d) {
   const who = need_(d.who, 'ชื่อผู้ขอ').slice(0, 60), job = need_(d.job, 'งานที่ใช้').slice(0, 150);
   if (!d.lines || !d.lines.length) throw new Error('ยังไม่มีรายการ');
   if (d.lines.length > 30) throw new Error('คำขอหนึ่งใบมีได้ไม่เกิน 30 รายการ');
-  const items = rows_(SH.items, 3), tools = tools_();
+  const items = rows_(SH.items, COL_STATE).filter(r => !gone_(r)), tools = tools_();
   const lines = d.lines.map(l => {
     const qty = num_(l.qty, 'จำนวน');
     if (qty <= 0 || qty > 100000) throw new Error('จำนวนไม่ถูกต้อง');
@@ -993,7 +1092,7 @@ function fulfill_(d) {
       const i = stock[l.name];
       if (!i) throw new Error('ไม่พบวัสดุ: ' + l.name);
       if (i.track) { if (qty > i.stock) throw new Error(l.name + ' คงเหลือ ' + i.stock + ' ไม่พอจ่าย'); i.stock -= qty; }
-      mats.push({ name: l.name, qty: qty, price: lastPrice_(db.moves, l.name) });
+      mats.push({ name: l.name, qty: qty, price: price_(db, l.name) });
     }
     l.done += qty;
   });
@@ -1013,7 +1112,7 @@ function fulfill_(d) {
 
 /* ---------- หน้าสาธารณะ (ไม่ต้องใช้ PIN ไม่มีราคา) ---------- */
 function public_() {
-  const items = rows_(SH.items, COL_TRACK).filter(r => String(r[1]).trim()).map(r => ({
+  const items = rows_(SH.items, COL_STATE).filter(r => String(r[1]).trim() && !gone_(r)).map(r => ({
     name: String(r[1]), unit: String(r[2] || ''), stock: Number(r[3]) || 0, img: /^https:\/\//.test(r[5]) ? String(r[5]) : '',
     cat: String(r[6] || ''), code: String(r[10] || ''), track: String(r[11] || '').trim() !== 'ไม่' }));
   const tools = tools_().filter(t => t.status !== 'เลิกใช้').map(t => ({ code: t.code, name: t.name, cat: t.cat, status: t.status, holder: t.holder, job: t.job, due: t.due }));
