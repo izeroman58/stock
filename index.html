@@ -13,6 +13,9 @@
 <style>
 @font-face{font-family:'SarabunOfficial';font-weight:400;src:local('TH Sarabun New'),local('THSarabunNew'),url('https://cdn.jsdelivr.net/npm/font-th-sarabun-new@1.0.0/fonts/THSarabunNew-webfont.woff') format('woff')}
 @font-face{font-family:'SarabunOfficial';font-weight:700;src:local('TH Sarabun New Bold'),local('THSarabunNew-Bold'),url('https://cdn.jsdelivr.net/npm/font-th-sarabun-new@1.0.0/fonts/THSarabunNew_bold-webfont.woff') format('woff')}
+/* ฟอนต์เดียวกันสำหรับจอคอม ขยายให้อ่านง่ายเท่าฟอนต์ทั่วไป (ตัวจริงเล็กกว่ามาก) */
+@font-face{font-family:'SarabunScreen';font-display:swap;size-adjust:124%;font-weight:400;src:local('TH Sarabun New'),local('THSarabunNew'),url('https://cdn.jsdelivr.net/npm/font-th-sarabun-new@1.0.0/fonts/THSarabunNew-webfont.woff') format('woff')}
+@font-face{font-family:'SarabunScreen';font-display:swap;size-adjust:124%;font-weight:700;src:local('TH Sarabun New Bold'),local('THSarabunNew-Bold'),url('https://cdn.jsdelivr.net/npm/font-th-sarabun-new@1.0.0/fonts/THSarabunNew_bold-webfont.woff') format('woff')}
 :root{--ink:#3d3552;--mute:#857d9c;--bg:#fdf7fb;--card:#fff;--line:#efe4f0;--pri:#7b5cd6;--pri-soft:#eee8ff;--mint:#d9f6ea;--mint-ink:#16795a;--peach:#ffe7dc;--peach-ink:#b4502a;--lemon:#fff3c4;--lemon-ink:#866300;--rose:#ffe0e8;--rose-ink:#b4234f}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Sarabun,sans-serif;color:var(--ink);background:var(--bg);font-size:16px;line-height:1.5}
@@ -170,8 +173,9 @@ nav .brand,nav .ico,.d-only{display:none}
 #askbar{position:fixed;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:560px;margin:auto;z-index:6;background:#ff6a00;color:#fff;box-shadow:0 6px 20px #0003}
 /* ---------- จอคอมพิวเตอร์ ---------- */
 @media screen and (min-width:900px) and (min-height:500px){
-  body{padding-left:184px}
-  nav{top:0;right:auto;width:184px;flex-direction:column;justify-content:flex-start;gap:6px;padding:20px 10px;border:0;background:linear-gradient(170deg,#262558,#2f2a72 65%,#4b45a8);overflow:auto}
+  body{padding-left:212px;--mute:#645c7a}
+  body,h1,h2,h3,.cute,.tile b,.qty,.stat b,#busy{font-family:'SarabunScreen',Sarabun,sans-serif}
+  nav{top:0;right:auto;width:212px;flex-direction:column;justify-content:flex-start;gap:6px;padding:20px 10px;border:0;background:linear-gradient(170deg,#262558,#2f2a72 65%,#4b45a8);overflow:auto}
   nav .brand{display:block;text-align:center;margin-bottom:14px}
   nav button{flex:none;max-width:none;display:flex;align-items:center;gap:12px;font-size:16px;color:#e4e1ff;padding:10px 14px;text-align:left}
   nav button span{display:none}
@@ -186,7 +190,7 @@ nav .brand,nav .ico,.d-only{display:none}
   header{border-bottom:1px solid var(--line);padding-bottom:12px}
   .d-only{display:block}
   header .acts{margin-left:auto;display:flex;gap:12px}
-  header .acts button{background:#fff;border:1.5px solid #bdb4ee;color:#322b70}
+  header .acts button{white-space:nowrap;background:#fff;border:1.5px solid #bdb4ee;color:#322b70}
   .cartgrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:18px;align-items:start}
   .cartgrid h2{margin:0 0 8px}
   .labgrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:18px;align-items:start}
@@ -229,7 +233,7 @@ nav .brand,nav .ico,.d-only{display:none}
 <script defer src="https://cdn.jsdelivr.net/npm/jsbarcode@3.12.3/dist/JsBarcode.all.min.js"></script>
 <script src="config.js"></script>
 <script>
-const APP_VERSION = '2.7.0'; // เพิ่มเลขนี้ทุกครั้งที่อัปเดต
+const APP_VERSION = '2.7.1'; // เพิ่มเลขนี้ทุกครั้งที่อัปเดต
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = {
@@ -1143,7 +1147,7 @@ function home() {
     '<div class="card anim tl"><h2>🛠️ เครื่องมือช่าง · ยืมคืน</h2><div class="two">' + num('ว่าง', cnt('ว่าง'), 'c5', "toolFilter='ว่าง';go('tools')") + num('ถูกยืม', cnt('ถูกยืม'), 'c6', "toolFilter='ถูกยืม';go('tools')") +
       num('รอตรวจรับ', cnt('รอตรวจรับ'), 'c3', "toolFilter='รอตรวจรับ';go('tools')") + num('รอซ่อม', cnt('รอซ่อม'), 'c2', "toolFilter='รอซ่อม';go('tools')") + '</div></div>' +
     '<div class="card anim"><h2>📤 กำลังถูกยืม</h2>' + (lent.slice(0, 6).map(t => '<div class="li" onclick="toolDetail(\'' + esc(t.code) + '\')">' + toolPic(t, 'sm') + '<div class="grow">' + esc(t.name) + '<div class="sub">' + esc(t.holder) + ' · ' + esc(t.job) + '</div></div>' + (overdue(t) ? badge('เกินกำหนด', 'none') : t.status === 'รอตรวจรับ' ? stBadge(t.status) : '<span class="sub">คืน ' + shortDate(t.due) + '</span>') + '</div>').join('') || '<p class="sub">ไม่มีเครื่องมือค้างยืม</p>') + '</div>' +
-    '<div class="card anim"><h2>💚 สุขภาพคลังวัสดุ</h2><div class="row" style="gap:16px"><svg class="ring" viewBox="0 0 42 42" role="img" aria-label="พร้อมใช้ ' + pct + ' เปอร์เซ็นต์"><circle r="15.915" cx="21" cy="21" fill="none" stroke="#ffd9df" stroke-width="6"/><circle class="arc" r="15.915" cx="21" cy="21" fill="none" stroke="#1faa59" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + pct + ' ' + (100 - pct) + '" stroke-dashoffset="25"/><text x="21" y="24" text-anchor="middle" font-size="9">' + pct + '%</text></svg>' +
+    '<div class="card anim"><h2>💚 สุขภาพคลังวัสดุ</h2><div class="row" style="gap:16px"><svg class="ring" viewBox="0 0 42 42" role="img" aria-label="พร้อมใช้ ' + pct + ' เปอร์เซ็นต์"><circle r="15.915" cx="21" cy="21" fill="none" stroke="#ffd9df" stroke-width="6"/><circle class="arc" r="15.915" cx="21" cy="21" fill="none" stroke="#1faa59" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + pct + ' ' + (100 - pct) + '" stroke-dashoffset="25"/><text x="21" y="24" text-anchor="middle" font-size="8">' + pct + '%</text></svg>' +
       '<div>พร้อมใช้ ' + (items.length - out.length - low.length) + '<br>ใกล้หมด ' + low.length + '<br>หมด ' + out.length + '</div></div></div>' +
     '<div class="card anim"><h2>📊 รับเข้า / เบิก 6 เดือน (รายการ)</h2><div class="cols">' + series.map(s => '<div><div class="pair"><i class="in" style="height:' + (s.in * 90 / max) + 'px" title="รับ ' + s.in + '"></i><i class="ou" style="height:' + (s.out * 90 / max) + 'px" title="เบิก ' + s.out + '"></i></div><small>' + s.in + '/' + s.out + '<br>' + MON[Number(s.m.slice(5)) - 1] + ' ' + String(Number(s.m.slice(0, 4)) + 543).slice(-2) + '</small></div>').join('') + '</div><p class="sub"><span class="key in"></span>รับเข้า <span class="key ou"></span>เบิก</p></div>' +
     '<div class="card anim"><h2>🗂️ วัสดุตามหมวด</h2>' + catList.map(([c, n]) => '<div class="hb"><span>' + esc(c) + '</span><b>' + n + '</b><div><i style="width:' + (n * 100 / catList[0][1]) + '%"></i></div></div>').join('') + '</div>' +
